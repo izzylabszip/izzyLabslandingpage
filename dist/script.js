@@ -383,7 +383,7 @@ function routeView() {
     window.scrollTo({top: 0, behavior: "instant"});
     infoPage.querySelector("h1").focus({preventScroll: true});
   } else {
-    document.title = "izzyLabs | Digital Product Studio — App & Web Development";
+    document.title = "izzyLabs | We build Future";
     const target = document.getElementById(hash.slice(1)) || document.querySelector("#top");
     requestAnimationFrame(() => {
       target.scrollIntoView({behavior: reduceMotion.matches ? "instant" : "smooth"});
@@ -474,6 +474,8 @@ reduceMotion.addEventListener("change", () => updateClock(true));
 
 
 const themeButton = document.querySelector(".theme-toggle");
+// Older route documents include a text glyph inside the CSS-drawn icon.
+themeButton.querySelector("span").replaceChildren();
 let darkMenu = true;
 let lightCare = false;
 // Every fresh visit starts dark; light mode is an explicit menu-toggle choice.
@@ -485,7 +487,6 @@ function applyMenuTheme() {
  const light = care ? lightCare : !darkMenu;
  themeButton.setAttribute("aria-pressed", String(light));
  themeButton.setAttribute("aria-label", light ? "Switch to dark mode" : "Switch to light mode");
- themeButton.firstElementChild.textContent = light ? "◑" : "◐";
 }
 applyMenuTheme();
 themeButton.addEventListener("click", () => {
@@ -500,7 +501,6 @@ new MutationObserver(() => {
  const light = care ? lightCare : !darkMenu;
  themeButton.setAttribute("aria-label",light ? "Switch to dark mode" : "Switch to light mode");
  themeButton.setAttribute("aria-pressed",String(light));
- themeButton.firstElementChild.textContent = light ? "◑" : "◐";
 }).observe(document.body,{attributes:true,attributeFilter:["class"]});
 
 // High-resolution stellar field with sharp cores, restrained chromatic haloes and rays.

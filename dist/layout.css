@@ -66,7 +66,14 @@ body.contact-view {background:#000;}
 
 .care-hover-backdrop { overflow:hidden; }
 .care-hover-backdrop > img { display:block; object-position:center; }
-.care-hover-backdrop:not([data-preview="all"])::after { background:radial-gradient(ellipse at 58% 46%,transparent 38%,rgba(0,0,0,.24) 100%); }
+/* Edge opacity is 15% stronger than the previous .24 vignette. */
+:root { --app-vignette:radial-gradient(ellipse at 58% 46%,transparent 38%,rgba(0,0,0,.276) 100%); }
+.care-hover-backdrop:not([data-preview="all"])::after { background:var(--app-vignette); }
+:is(#work-carenearby,#work-glow,#work-lami) .care-hero-media::after,
+.care-hover-cover:is([data-preview="care"],[data-preview="glow"],[data-preview="lami"])::before,
+.care-transition-layer[data-app-art]::after {
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:var(--app-vignette);
+}
 @media(min-width:781px) {
  .care-hover-backdrop .care-cover-copy { max-width:none; }
 }

@@ -148,6 +148,7 @@
     if (animate) {
       transitionLayer = document.createElement('div');
       transitionLayer.className = 'care-transition-layer';
+      if(key!=='all')transitionLayer.dataset.appArt=key;
       transitionLayer.setAttribute('aria-hidden', 'true');
       const artwork = preview.querySelector('img').cloneNode();
       if(key!=='all') artwork.src=covers[key].image.replace('.webp','-hero.webp');

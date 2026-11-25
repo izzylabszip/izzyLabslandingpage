@@ -757,3 +757,10 @@ body:not(.menu-dark) .mobile-menu > #cosmos { opacity: 0; }
  .home-work-list { translate: -5px 0; scale: 1; transform-origin: center; }
  .screen-home .screen-headline { translate: 43px -35px; scale: 1; transform-origin: center; }
 }
+
+/* One visible control surface and a fixed-size icon in either theme. */
+.header-actions .theme-toggle span::before {
+  content:""; width:14px; height:14px; box-sizing:border-box; border-radius:50%;
+  border:1px solid currentColor; background:linear-gradient(90deg,currentColor 50%,transparent 50%);
+}
+.header-actions .theme-toggle[aria-pressed="true"] span::before { transform:rotate(180deg); }
