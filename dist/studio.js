@@ -11,6 +11,5 @@
  function queue(){if(!frame)frame=requestAnimationFrame(update);}
  addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue,{passive:true});document.addEventListener('contentroutechange',queue);
  reduced.addEventListener('change',()=>{document.body.classList.toggle('studio-motion',!reduced.matches);queue();});
- function clocks(){document.querySelectorAll('[data-team-zone]').forEach(el=>{el.textContent=new Intl.DateTimeFormat('en-GB',{timeZone:el.dataset.teamZone,hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date());});}
- clocks();setInterval(clocks,60000);queue();
+ queue();
 })();

@@ -12,13 +12,26 @@
     lami:{name:'Lami Nepal',route:'#work-lami',image:'./assets/lami/cover.webp',category:'Product Design, Matchmaking',copy:['A familiar tradition.','A thoughtful digital experience.','A meaningful new beginning.']},
     all:{name:'All work',route:'#all-work',image:'./assets/izzylabs-infinity-chrome.png',category:'Originals & partnerships',copy:[]}
   };
+  const wideImage = image => image.replace('.webp','-wide.webp');
+  // Decode the three hover scenes ahead of the first pointer sweep.
+  function warmCovers() {
+    if (!finePointer.matches || document.querySelector('.home-work-list').offsetWidth === 0) return;
+    for (const key of ['care','glow','lami']) {
+      const image = new Image();
+      image.src = wideImage(covers[key].image);
+      image.decode().catch(() => {});
+    }
+  }
+  if ('requestIdleCallback' in window) requestIdleCallback(warmCovers,{timeout:1800});
+  else setTimeout(warmCovers,700);
   let previewKey='care',transitionDestination=null;
   function setPreview(key) {
     if(!covers[key])return;
     previewKey=key;const p=covers[key];
     preview.href=pagePath(p.route);preview.setAttribute('aria-label',key==='all'?'Explore all work':'Open '+p.name+' case study');
     preview.dataset.preview=key;backdrop.dataset.preview=key;
-    preview.querySelector('img').src=p.image;backdrop.querySelector('img').src=p.image;
+    preview.querySelector('img').src=p.image;
+    backdrop.querySelector('img').src=key==='all'?p.image:wideImage(p.image);
     preview.querySelector('strong').textContent=p.name;
     const label=preview.querySelector('p');label.firstChild.textContent=p.category+' ';
     backdrop.querySelector('h2').textContent=p.name;
@@ -33,13 +46,32 @@
   function hidePreview() {
     clearTimeout(hideTimer);
     document.body.classList.remove('care-preview-active','work-preview-all');
+    backdrop.style.backgroundImage='';
     preview.setAttribute('aria-hidden', 'true');
     preview.tabIndex = -1;
   }
   function showPreview(key=previewKey) {
     clearTimeout(hideTimer);
     if (document.body.classList.contains('case-view') && !document.body.classList.contains('menu-open')) return;
+    const active=document.body.classList.contains('care-preview-active');
+    if(active && key===previewKey)return;
+    const previous=previewKey;
     setPreview(key);
+    if(!motion.matches && key!=='all') {
+      const art=backdrop.querySelector('img');
+      const ease='cubic-bezier(.16,1,.3,1)';
+      art.getAnimations().forEach(animation=>animation.cancel());
+      art.animate([{transform:'scale(1.035)'},{transform:'scale(1)'}],{duration:950,easing:ease});
+      if(active) {
+        // Keep the outgoing photograph below the incoming one during the dissolve.
+        if(previous!=='all') backdrop.style.backgroundImage='url("'+wideImage(covers[previous].image)+'")';
+        art.animate([{opacity:0},{opacity:1}],{duration:450,easing:'ease-out'});
+        for(const el of [preview,preview.firstElementChild,preview.lastElementChild]) el.getAnimations().forEach(animation=>animation.cancel());
+        preview.animate([{clipPath:'inset(100% 0 0 0 round 12px)'},{clipPath:'inset(0 0 0 0 round 12px)'}],{duration:800,easing:ease});
+        preview.firstElementChild.animate([{transform:'translateY(12%) scale(1.08)'},{transform:'none'}],{duration:1000,easing:ease});
+        preview.lastElementChild.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:650,easing:ease});
+      }
+    }
     document.body.classList.toggle('work-preview-all',key==='all');
     document.body.classList.add('care-preview-active');
     preview.setAttribute('aria-hidden', 'false');
@@ -118,6 +150,7 @@
       transitionLayer.className = 'care-transition-layer';
       transitionLayer.setAttribute('aria-hidden', 'true');
       const artwork = preview.querySelector('img').cloneNode();
+      if(key!=='all') artwork.src=covers[key].image.replace('.webp','-hero.webp');
       transitionLayer.append(artwork);
       Object.assign(transitionLayer.style, {left:start.left+'px',top:start.top+'px',width:start.width+'px',height:start.height+'px'});
       document.body.append(transitionLayer);

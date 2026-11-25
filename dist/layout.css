@@ -1,8 +1,8 @@
 /* A single proportional canvas keeps artwork and type registered at every desktop ratio. */
 @media(min-width:781px){
  :root { --scene-w:min(100vw,177.777778dvh); --scene-h:calc(var(--scene-w) * .5625); --scene-x:calc((100vw - var(--scene-w))/2); --scene-y:calc((100dvh - var(--scene-h))/2); }
- .care-hover-backdrop { inset:auto; left:var(--scene-x);top:var(--scene-y);width:var(--scene-w);height:var(--scene-h);container-type:size;box-shadow:0 0 0 100vmax #000; }
- .care-hover-backdrop img { object-position:57% 50%; }
+ .care-hover-backdrop .care-cover-copy { inset:var(--scene-y) auto auto var(--scene-x);width:var(--scene-w);height:var(--scene-h);container-type:size; }
+
  body.screen-home:not(.menu-open) .minimal-art { inset:auto;left:var(--scene-x);top:calc(var(--scene-y) + var(--scene-h)*.0730864);width:var(--scene-w);height:calc(var(--scene-h)*.9071605);translate:calc(var(--scene-w)*-.00763889) 0; }
  body.screen-home:not(.menu-open) .screen-headline {left:calc(var(--scene-x) + var(--scene-w)*.24041667);top:auto;bottom:calc(var(--scene-y) + var(--scene-h)*.14012346);font-size:calc(var(--scene-w)*.0646);translate:none;}
  body.screen-home:not(.menu-open) .home-intro {left:calc(var(--scene-x) + var(--scene-w)*.52291667);top:calc(var(--scene-y) + var(--scene-h)*.34234568);right:auto;width:calc(var(--scene-w)*.1875);font-size:calc(var(--scene-w)*.01111111);translate:none;}
@@ -63,8 +63,13 @@ body.contact-view {background:#000;}
  .home-intro {right:calc(12px + 11.025641vw);font-size:2.8vw;}
  body.screen-home .screen-headline {font-size:9vw;}
 }
-@media(min-width:781px){
- .care-hover-backdrop[data-preview="glow"] {box-shadow:0 0 0 100vmax #35151b;}
- .care-hover-backdrop[data-preview="care"] {box-shadow:0 0 0 100vmax #001c13;}
- .care-hover-backdrop[data-preview="lami"] {box-shadow:0 0 0 100vmax #200002;}
+
+.care-hover-backdrop { overflow:hidden; }
+.care-hover-backdrop > img { display:block; object-position:center; }
+.care-hover-backdrop:not([data-preview="all"])::after { background:radial-gradient(ellipse at 58% 46%,transparent 38%,rgba(0,0,0,.24) 100%); }
+@media(min-width:781px) {
+ .care-hover-backdrop .care-cover-copy { max-width:none; }
 }
+:is(#work-glow,#work-lami) .care-hero-media { max-width:1600px; margin-inline:auto; padding:0; border:0; background:transparent; }
+:is(#work-glow,#work-lami,#work-carenearby) .care-hero-media > img { object-position:62% center; }
+.care-hover-backdrop { background-position:center; background-size:cover; }
