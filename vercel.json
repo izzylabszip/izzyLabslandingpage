@@ -52,12 +52,21 @@
     {
       "source": "/web-development-sudbury",
       "destination": "/_routes/web-development-sudbury.html"
+    },
+    {
+      "source": "/ai-integration-canada",
+      "destination": "/_routes/ai-integration-canada.html"
     }
   ],
   "redirects": [
     {
       "source": "/services",
       "destination": "/what-we-do",
+      "permanent": true
+    },
+    {
+      "source": "/services/ai-integration",
+      "destination": "/ai-integration-canada",
       "permanent": true
     },
     {
