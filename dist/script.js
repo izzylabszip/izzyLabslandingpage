@@ -306,6 +306,15 @@ enquirySubject.name = "_subject";
 enquirySubject.value = "izzyLabs project enquiry";
 enquiryForm.append(enquirySubject);
 
+enquiryForm.addEventListener("formdata", event => {
+  const source = new URLSearchParams(location.search).get("from");
+  const labels = new Map([
+    ["web-development-sudbury", "Web development in Sudbury"],
+    ["ai-integration-canada", "AI integration in Canada"]
+  ]);
+  if (labels.has(source)) event.formData.set("Service page", labels.get(source));
+});
+
 function openEnquiry(service) {
   closeMenu();
   if (projectDialog.open) projectDialog.close();
