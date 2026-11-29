@@ -48,6 +48,10 @@
     {
       "source": "/clients",
       "destination": "/_routes/clients.html"
+    },
+    {
+      "source": "/web-development-sudbury",
+      "destination": "/_routes/web-development-sudbury.html"
     }
   ],
   "redirects": [
