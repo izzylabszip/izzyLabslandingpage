@@ -29,6 +29,8 @@ izzyLabs builds apps and web products, including its own original products and p
 - [Home](https://izzylabs.ca/): an introduction to izzyLabs and its work
 - [Work](https://izzylabs.ca/work): original products and client work
 - [What we do](https://izzylabs.ca/what-we-do): the studio's services
+- [Web development in Sudbury](https://izzylabs.ca/web-development-sudbury): websites for businesses in Greater Sudbury, Ontario
+- [AI integration in Canada](https://izzylabs.ca/ai-integration-canada): AI features and workflow automation for Canadian businesses
 - [About us](https://izzylabs.ca/about-us): information about izzyLabs
 - [Latest news](https://izzylabs.ca/latest-news): studio updates
 - [Ventures](https://izzylabs.ca/ventures): izzyLabs ventures
