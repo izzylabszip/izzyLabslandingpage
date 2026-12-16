@@ -363,11 +363,11 @@ dialog[open] { animation: dialog-in .3s ease-out; }
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: url("./assets/izzylabs-infinity-chrome.png") center / 100% 100% no-repeat;
+  background: url("./assets/infinity-1620.webp") center / 100% 100% no-repeat;
   filter: brightness(1.5) saturate(1.08);
   mix-blend-mode: screen;
   opacity: .38;
-  mask-image: url("./assets/izzylabs-infinity-chrome.png"), linear-gradient(105deg, transparent 25%, #fff8 44%, #fff 50%, #fff8 56%, transparent 75%);
+  mask-image: url("./assets/infinity-1620.webp"), linear-gradient(105deg, transparent 25%, #fff8 44%, #fff 50%, #fff8 56%, transparent 75%);
   mask-mode: luminance, alpha;
   mask-size: 100% 100%, 400% 100%;
   mask-repeat: no-repeat;
