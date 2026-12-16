@@ -10,7 +10,7 @@
     care:{name:'CareNearby',route:'#work-carenearby',image:'./assets/carenearby/logo-cover.webp',category:'Product Design, Healthcare',copy:['Care that feels personal.','Support that stays close.','A simpler way to connect.']},
     glow:{name:'Glow',route:'#work-glow',image:'./assets/glow/cover.webp',category:'Product Design, Beauty',copy:['Discover your next favourite.','Make a little time for you.','Beauty, on your terms.']},
     lami:{name:'Lami Nepal',route:'#work-lami',image:'./assets/lami/cover.webp',category:'Product Design, Matchmaking',copy:['A familiar tradition.','A thoughtful digital experience.','A meaningful new beginning.']},
-    all:{name:'All work',route:'#all-work',image:'./assets/izzylabs-infinity-chrome.png',category:'Originals & partnerships',copy:[]}
+    all:{name:'All work',route:'#all-work',image:'./assets/infinity-1620.webp',category:'Originals & partnerships',copy:[]}
   };
   const wideImage = image => image.replace('.webp','-wide.webp');
   // Decode the three hover scenes ahead of the first pointer sweep.

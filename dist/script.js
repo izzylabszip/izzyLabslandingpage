@@ -358,6 +358,11 @@ window.addEventListener("resize", updateScroll, { passive: true });
 updateScroll();
 
 // Content routes preserve browser Back and return to the same page after contact.
+// Keep optimized page titles in sync with the served route HTML.
+const searchTitles = {
+  "#work-glow": "Glow Case Study: Makeup Artist Booking App with AI Skin Analysis | izzyLabs",
+  "#what-we-do": "Digital Product Studio — App, Web & AI Integration in Canada | izzyLabs",
+};
 let lastContentHash = "#top";
 function routeView() {
   const hash = routeId();
@@ -377,7 +382,7 @@ function routeView() {
   document.querySelectorAll(".info-page").forEach(page => { page.hidden = page !== infoPage; });
   closeMenu();
   if (isCare) {
-    document.title = casePage.querySelector('h1').textContent + " — izzyLabs";
+    document.title = searchTitles[hash] || (casePage.querySelector('h1').textContent + " — izzyLabs");
     window.scrollTo({top: 0, behavior: "instant"});
     casePage.querySelector('h1').focus({preventScroll: true});
   } else if (isWork) {
@@ -388,7 +393,7 @@ function routeView() {
     window.scrollTo({top: 0, behavior: "instant"});
     document.querySelector("#main-content").focus({preventScroll: true});
   } else if (infoPage) {
-    document.title = infoTitles[hash] + " — izzyLabs";
+    document.title = searchTitles[hash] || (infoTitles[hash] + " — izzyLabs");
     window.scrollTo({top: 0, behavior: "instant"});
     infoPage.querySelector("h1").focus({preventScroll: true});
   } else {
