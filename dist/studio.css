@@ -113,5 +113,4 @@ body.screen-home:not(.menu-open) .screen-headline{top:calc(51dvh + 39vw)}
 @media(max-width:480px){body.screen-home:not(.menu-open) .home-work-list{top:calc(51dvh - 25vw)}body.screen-home:not(.menu-open) .home-intro{bottom:calc(49dvh + 27vw)}}
 body.screen-home:not(.menu-open) :is(.header-actions .header-location,.site-header .menu-toggle,.header-contact span,.home-intro,.home-work-list a,.site-header .wordmark){font-family:IzzySans,sans-serif;font-style:normal;font-weight:350;letter-spacing:-.01em}
 body.screen-home:not(.menu-open) .site-header .wordmark{font-weight:650;letter-spacing:-.065em}
-body.screen-home:not(.menu-open) .screen-headline,body.screen-home:not(.menu-open) .screen-headline span{font-family:IzzyDisplay,serif;font-weight:240;font-style:normal;letter-spacing:-.02em;line-height:1}
 body.screen-home:not(.menu-open) .home-intro,body.screen-home:not(.menu-open) .home-work-list a{font-weight:400;line-height:1.4}
