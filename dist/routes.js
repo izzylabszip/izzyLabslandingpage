@@ -17,3 +17,20 @@ document.addEventListener('click', event => {
  if (url.pathname === '/contact') openEnquiry(); else navigatePage(url.pathname);
 });
 window.addEventListener('popstate', () => routeView());
+
+document.addEventListener('contentroutechange', () => {
+ const id = routeId();
+ const canonical = document.querySelector('link[rel="canonical"]');
+ if (canonical) canonical.href = new URL(pagePath(id), 'https://izzylabs.ca').href;
+ const existing = document.getElementById('services-faq');
+ if (id !== '#what-we-do') {
+   existing?.remove();
+   return;
+ }
+ if (existing) return;
+ const faq = document.createElement('script');
+ faq.id = 'services-faq';
+ faq.type = 'application/ld+json';
+ faq.textContent = JSON.stringify({"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Do you offer LLM integration consultancy in Canada?","acceptedAnswer":{"@type":"Answer","text":"Yes. izzyLabs works with Canadian businesses to add LLM-powered features and AI agents to the tools they already use — connecting models, data, and workflows, with clear permissions, human approval, and evaluation built in."}}]});
+ document.head.appendChild(faq);
+});
