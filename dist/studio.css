@@ -114,3 +114,22 @@ body.screen-home:not(.menu-open) .screen-headline{top:calc(51dvh + 39vw)}
 body.screen-home:not(.menu-open) :is(.header-actions .header-location,.site-header .menu-toggle,.header-contact span,.home-intro,.home-work-list a,.site-header .wordmark){font-family:IzzySans,sans-serif;font-style:normal;font-weight:350;letter-spacing:-.01em}
 body.screen-home:not(.menu-open) .site-header .wordmark{font-weight:650;letter-spacing:-.065em}
 body.screen-home:not(.menu-open) .home-intro,body.screen-home:not(.menu-open) .home-work-list a{font-weight:400;line-height:1.4}
+
+/* Phone portrait */
+@media(max-width:780px) and (orientation:portrait){
+ body.screen-home:not(.menu-open) .home-work-list{top:50dvh;left:clamp(9px,3vw,22px);gap:7px}
+ body.screen-home:not(.menu-open) .home-work-list a{font-size:clamp(11px,3.25vw,16px);padding-inline:2.4vw}
+ body.screen-home:not(.menu-open) .home-intro{bottom:calc(49dvh + min(27vw,23dvh));width:min(46vw,225px);right:4vw;font-size:clamp(12px,3.55vw,14px)}
+ body.screen-home:not(.menu-open) .screen-headline{top:calc(51dvh + min(37vw,32dvh));left:13vw;translate:none;font-size:min(10.5vw,48px)}
+ body.screen-home:not(.menu-open) .site-header .wordmark{font-size:min(5.8vw,27px)}
+ body.screen-home:not(.menu-open) .header-actions .header-location{position:static;font-size:min(2.55vw,12px);width:21vw;flex-basis:21vw}
+}
+/* Short landscape screens */
+@media(orientation:landscape) and (max-height:500px) and (max-width:966px){
+ body.screen-home:not(.menu-open) .home-work-list{top:56dvh;left:3vw;gap:4px}
+ body.screen-home:not(.menu-open) .home-work-list a{font-size:12px;min-height:29px;padding:5px 10px}
+ body.screen-home:not(.menu-open) .home-intro{translate:none;top:21dvh;bottom:auto;left:65%;right:auto;width:33vw;font-size:clamp(10px,1.6vw,13px)}
+ body.screen-home:not(.menu-open) .screen-headline{translate:none;top:auto;left:20%;right:auto;bottom:6dvh;font-size:min(5vw,10dvh)}
+ body.screen-home:not(.menu-open) .minimal-art{inset:16% 0 8%;width:auto;height:auto;translate:none}
+ body.screen-home:not(.menu-open) .infinity-mark{width:min(66vw,96dvh)}
+}
