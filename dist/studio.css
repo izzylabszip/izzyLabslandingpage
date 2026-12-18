@@ -133,3 +133,15 @@ body.screen-home:not(.menu-open) .home-intro,body.screen-home:not(.menu-open) .h
  body.screen-home:not(.menu-open) .minimal-art{inset:16% 0 8%;width:auto;height:auto;translate:none}
  body.screen-home:not(.menu-open) .infinity-mark{width:min(66vw,96dvh)}
 }
+
+/* Editor offsets from 390x680 and 1440x810 */
+@media(max-width:780px) and (orientation:portrait){
+ body.screen-home:not(.menu-open) .minimal-art{translate:-4.615385vw 1.794872vw}
+ body.screen-home:not(.menu-open) .home-work-list{top:calc(50dvh - 1.538462vw)}
+ body.screen-home:not(.menu-open) .screen-headline{translate:11.025641vw -18.974359vw}
+ body.screen-home:not(.menu-open) .home-intro{left:4.615385vw;right:auto;bottom:max(1.485294dvh,env(safe-area-inset-bottom))}
+}
+@media(min-width:967px){
+ body.screen-home:not(.menu-open) .screen-headline{translate:calc(var(--scene-w)*-.04375) 0;bottom:calc(var(--scene-y) + var(--scene-h)*.070061728)}
+ body.screen-home:not(.menu-open) .home-intro{translate:calc(var(--scene-w)*.070833333) calc(var(--scene-h)*-.067901235);scale:1.09;transform-origin:center}
+}
