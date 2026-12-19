@@ -52,14 +52,14 @@ mkdirSync('dist/_routes', { recursive: true });
 for (const [path, [name, title, desc]] of Object.entries(routes)) {
   const url = SITE + path, t = esc(title), d = esc(desc);
   let h = src;
-  h = swap(h, /<title>[^<]*<\/title>/, `<title>${t}</title>`, '<title>', path);
-  h = swap(h, /(<meta\s+name="description"\s+content=")[^"]*(")/, `$1${d}$2`, 'meta description', path);
-  h = swap(h, /(<link rel="canonical" href=")[^"]*(")/, `$1${url}$2`, 'canonical', path);
-  h = swap(h, /(<meta property="og:url" content=")[^"]*(")/, `$1${url}$2`, 'og:url', path);
-  h = swap(h, /(<meta\s+property="og:title"\s+content=")[^"]*(")/, `$1${t}$2`, 'og:title', path);
-  h = swap(h, /(<meta\s+property="og:description"\s+content=")[^"]*(")/, `$1${d}$2`, 'og:description', path);
-  h = swap(h, /(<meta\s+name="twitter:title"\s+content=")[^"]*(")/, `$1${t}$2`, 'twitter:title', path);
-  h = swap(h, /(<meta\s+name="twitter:description"\s+content=")[^"]*(")/, `$1${d}$2`, 'twitter:description', path);
+  h = swap(h, /<title>[^<]*<\/title>/, () => `<title>${t}</title>`, '<title>', path);
+  h = swap(h, /(<meta\s+name="description"\s+content=")[^"]*(")/, (_match, prefix, suffix) => prefix + d + suffix, 'meta description', path);
+  h = swap(h, /(<link rel="canonical" href=")[^"]*(")/, (_match, prefix, suffix) => prefix + url + suffix, 'canonical', path);
+  h = swap(h, /(<meta property="og:url" content=")[^"]*(")/, (_match, prefix, suffix) => prefix + url + suffix, 'og:url', path);
+  h = swap(h, /(<meta\s+property="og:title"\s+content=")[^"]*(")/, (_match, prefix, suffix) => prefix + t + suffix, 'og:title', path);
+  h = swap(h, /(<meta\s+property="og:description"\s+content=")[^"]*(")/, (_match, prefix, suffix) => prefix + d + suffix, 'og:description', path);
+  h = swap(h, /(<meta\s+name="twitter:title"\s+content=")[^"]*(")/, (_match, prefix, suffix) => prefix + t + suffix, 'twitter:title', path);
+  h = swap(h, /(<meta\s+name="twitter:description"\s+content=")[^"]*(")/, (_match, prefix, suffix) => prefix + d + suffix, 'twitter:description', path);
   writeFileSync(`dist/_routes/${name}.html`, h);
 }
 console.log(`route-heads: wrote ${Object.keys(routes).length} route pages`);
