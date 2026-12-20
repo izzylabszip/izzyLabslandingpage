@@ -1,3 +1,5 @@
+/* Use the heading's upright face without overriding size, weight or spacing. */
+h2 em { font-style: normal; }
 :root {
   --ink: #08090a;
   --surface: #101114;
