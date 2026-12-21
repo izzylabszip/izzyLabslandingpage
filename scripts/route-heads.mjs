@@ -21,8 +21,7 @@ const routes = {
     'Home care booking for Greater Sudbury, Ontario. Families browse police-checked Personal Support Workers and pick who comes, flat $25/hr, no agency markup.'],
   '/work/lami-nepal': ['work-lami-nepal', 'Lami Nepal: bilingual matchmaking app, Kathmandu | izzyLabs',
     'Full-service matchmaking in Kathmandu, established 2077 B.S. Nine services from compatible matching through legal marriage and venue booking.'],
-  '/work/amit-blends': ['work-amit-blends', 'Amit Blends: barbershop website and booking, Sudbury | izzyLabs',
-    'Barbershop site and booking flow for a single-chair barber in Greater Sudbury. Astro static build, published prices, and local-pack structured data.'],
+  // /work/amit-blends is a standalone HTML page, not a generated route shell.
   '/what-we-do': ['what-we-do', 'App, web and AI integration services in Canada | izzyLabs',
     'Product strategy, UX design, web and mobile development, AI integration, AI agents, workflow automation, and QA from izzyLabs.'],
   '/about-us': ['about-us', 'About izzyLabs: an independent digital product studio',

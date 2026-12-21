@@ -4,10 +4,12 @@ function routeId() { return Object.keys(pagePaths).find(id => pagePaths[id] === 
 function pagePath(id) { return pagePaths[id] || id; }
 function navigatePage(id) {
  const path = pagePath(id);
+ if (path === '/work/amit-blends') { location.assign(path); return; }
  if (location.pathname !== path || location.hash) history.pushState(null, '', path);
  routeView();
 }
-if (pagePaths[location.hash]) history.replaceState(null, '', pagePaths[location.hash]);
+if (location.hash === '#work-amit') location.replace(pagePath('#work-amit'));
+else if (pagePaths[location.hash]) history.replaceState(null, '', pagePaths[location.hash]);
 document.addEventListener('click', event => {
  const link = event.target.closest('a[href]');
  if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
