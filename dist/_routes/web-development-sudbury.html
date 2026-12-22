@@ -15,6 +15,13 @@
   <meta property="og:image" content="https://izzylabs.ca/assets/izzy-search.jpg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="/service-page.css">
+  <style>
+    #booking-checklist .steps { margin-bottom: 1.5rem; }
+    #booking-checklist .steps li { border-top: 1px solid #39343f; padding-top: 1rem; }
+    #booking-checklist ol:not(.steps) { max-width: 62ch; margin: 0 0 1.5rem; padding-left: 1.45rem; }
+    #booking-checklist ol:not(.steps) li { padding-block: .35rem; color: #d6cfdf; }
+    #booking-checklist ol:not(.steps) li::marker { color: #f5f2fa; font-weight: 600; }
+  </style>
 </head>
 <body>
   <header class="top">
@@ -37,6 +44,25 @@
       <h2 id="case-title">A website for Amit Blends</h2>
       <p>For this single-chair Sudbury barbershop, we built a site that publishes service prices and durations and gives customers a way to request a time. The request goes to the barber through WhatsApp or email so he can confirm availability.</p>
       <a href="/work/amit-blends">Read the Amit Blends case study</a>
+    </section>
+    <section class="shell" aria-labelledby="booking-title" id="booking-checklist">
+      <h2 id="booking-title">Booking form or instant booking?</h2>
+      <p>The right website booking setup depends on how your business manages availability, not on how many features the booking tool offers.</p>
+      <ol class="steps">
+        <li><h3>Contact or enquiry</h3><p>Best for work that needs a quote or an initial conversation, such as a custom service or home visit. A customer describes what they need and your team follows up.</p></li>
+        <li><h3>Appointment request</h3><p>Best when availability changes during the day. Customers suggest a service and time; your team confirms or offers an alternative. This is the approach we used for Amit Blends.</p></li>
+        <li><h3>Instant booking</h3><p>Best when staff, service durations and availability can be kept up to date in a shared calendar. Customers choose an available slot and receive confirmation immediately.</p></li>
+      </ol>
+      <h3>Five questions to decide what to build</h3>
+      <ol>
+        <li>What should customers know before booking: services, prices, hours or location?</li>
+        <li>Who manages availability, including last-minute schedule changes?</li>
+        <li>Can a time be confirmed immediately, or does someone need to approve it?</li>
+        <li>How will customers know their next step, including when the business is closed?</li>
+        <li>Who will update services, hours and the booking tool after launch?</li>
+      </ol>
+      <p>Start with the simplest setup your team can reliably maintain. You can add calendar integrations later if your workflow needs them.</p>
+      <a href="/contact?from=web-development-sudbury">Talk to us about booking on your website</a>
     </section>
     <section class="shell" aria-labelledby="process-title">
       <h2 id="process-title">How we build your site</h2>
