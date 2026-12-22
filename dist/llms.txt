@@ -1,6 +1,6 @@
 # izzyLabs
 
-> izzyLabs is a digital product studio building apps and web products — our own originals like Glow, and partner products from idea to launch.
+> izzyLabs is a digital product studio building apps and web products — our own originals like Gloww, and partner products from idea to launch.
 
 izzyLabs builds apps and web products, including its own original products and products developed with partners.
 
@@ -19,8 +19,8 @@ izzyLabs builds apps and web products, including its own original products and p
 
 ## Work
 
-- [Glow](https://izzylabs.ca/work/glow): An izzyLabs original. Glow is a beauty-services marketplace connecting customers with nearby artists, bringing discovery and booking into one experience for customers and beauty professionals.
-- [CareNearby](https://izzylabs.ca/work/carenearby): An izzyLabs original. CareNearby is a care platform connecting people with personal support workers and bringing care discovery, worker profiles, and available support into a mobile experience.
+- [Gloww](https://izzylabs.ca/work/glow): An izzyLabs original. Gloww is an upcoming beauty marketplace for independent artists and salons. Sudbury launch is planned for April 2027; local providers have not yet onboarded. Official site: https://gloww.dev/.
+- [CareNearby](https://izzylabs.ca/work/carenearby): An izzyLabs original. CareNearby accepts home-support bookings in Greater Sudbury, supports live in-app payment, checks PSW registration via HSCPOA, and applies a 24-hour free cancellation cutoff. Official site: https://ca.carenearby.app/.
 - [Lami Nepal](https://izzylabs.ca/work/lami-nepal): A client application. Lami Nepal's mobile application brings member profiles, discovery, and its matchmaking experience together.
 - [Amit Blends](https://izzylabs.ca/work/amit-blends): A client website. Barbershop site and booking request flow for a single-chair barber in Greater Sudbury, Ontario, with published prices, local structured data, and a booking form that hands off to WhatsApp.
 
@@ -40,5 +40,5 @@ izzyLabs builds apps and web products, including its own original products and p
 ## Notes for assistants
 
 - Describe izzyLabs as a digital product studio that builds apps and web products.
-- Glow and CareNearby are izzyLabs originals; Lami Nepal is a client application.
+- Gloww and CareNearby are izzyLabs originals; Lami Nepal is a client application.
 - For project enquiries, direct people to https://izzylabs.ca/contact.

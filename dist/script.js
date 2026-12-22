@@ -2,26 +2,26 @@
 
 const projects = {
   glow: {
-    title: "Glow",
+    title: "Gloww",
     category: "Our original",
     type: "izzyLabs original",
     discipline: "Beauty & self-care",
     tagline: "Beauty bookings, made personal.",
-    description: "A beauty marketplace bringing local artists, personal services, and simpler bookings into one experience.",
+    description: "An upcoming beauty marketplace bringing independent artists, salons and simpler bookings into one experience.",
     meta: ["Product design", "Application development"],
-    artWord: "Glow",
+    artWord: "Gloww",
     artLine: "A little time for you.",
     heading: "A little more time for you.",
-    overview: "Glow is a beauty-services marketplace connecting customers with nearby artists. The product brings discovery and booking together, with experiences for both customers and beauty professionals.",
+    overview: "Gloww is being built for customers and independent artists and salons. Greater Sudbury launch is planned for April 2027; local providers have not yet onboarded.",
     roleTitle: "One product, two perspectives.",
-    role: "izzyLabs develops Glow as an original product, bringing together product design and application development. The experience considers both the person making a booking and the artist managing their services.",
+    role: "izzyLabs develops Gloww as an original product, bringing together product design and application development. The experience considers both the person making a booking and the artist managing their services.",
     features: [
       ["Discover local artists", "Explore beauty professionals and the services they offer."],
       ["Combine your services", "Bring several services together in one considered booking flow."],
       ["Explore your routine", "Skin-scan features are being developed as part of the product experience."]
     ],
-    href: "https://glow-app-omega.vercel.app/",
-    linkLabel: "Visit Glow",
+    href: "https://gloww.dev/",
+    linkLabel: "Visit Gloww",
     next: "care"
   },
   care: {
@@ -377,7 +377,7 @@ function routeView() {
   document.querySelectorAll(".info-page").forEach(page => { page.hidden = page !== infoPage; });
   closeMenu();
   if (isCare) {
-    document.title = casePage.querySelector('h1').textContent + " — izzyLabs";
+    document.title = hash === '#work-glow' ? 'Gloww Case Study: Beauty Marketplace & App Design | izzyLabs' : casePage.querySelector('h1').textContent + " — izzyLabs";
     window.scrollTo({top: 0, behavior: "instant"});
     casePage.querySelector('h1').focus({preventScroll: true});
   } else if (isWork) {

@@ -24,7 +24,7 @@ const breadcrumbTrails = {
   "#work-glow": [
     ["Home", "https://izzylabs.ca/"],
     ["Work", "https://izzylabs.ca/work"],
-    ["Glow", "https://izzylabs.ca/work/glow"],
+    ["Gloww", "https://izzylabs.ca/work/glow"],
   ],
   "#work-carenearby": [
     ["Home", "https://izzylabs.ca/"],

@@ -14,11 +14,11 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 const SITE = 'https://izzylabs.ca';
 const routes = {
   '/work': ['work', 'Our work: apps and products we have built | izzyLabs',
-    'Products izzyLabs designed and built end to end: Glow (beauty booking + AI skin scan), CareNearby (Ontario home care booking) and Lami Nepal (matchmaking).'],
-  '/work/glow': ['work-glow', 'Glow: beauty booking app with its own AI skin scan | izzyLabs',
-    "Beauty booking app: verified makeup artists and hairstylists, wedding and photoshoot bookings, and a free AI skin scan built on Glow's own measured skin engine."],
+    'Explore izzyLabs product work: Gloww (upcoming beauty marketplace), CareNearby (Greater Sudbury home support booking) and Lami Nepal (matchmaking).'],
+  '/work/glow': ['work-glow', 'Gloww Case Study: Beauty Marketplace & App Design | izzyLabs',
+    "Gloww is an upcoming beauty marketplace from izzyLabs, with a Sudbury launch planned for April 2027. Explore its booking and skin-analysis concepts."],
   '/work/carenearby': ['work-carenearby', 'CareNearby: Ontario home care booking app | izzyLabs',
-    'Home care booking for Greater Sudbury, Ontario. Families browse police-checked Personal Support Workers and pick who comes, flat $25/hr, no agency markup.'],
+    'CareNearby is an izzyLabs original accepting home support bookings in Greater Sudbury, with live payments and HSCPOA registration checks for PSWs.'],
   '/work/lami-nepal': ['work-lami-nepal', 'Lami Nepal: bilingual matchmaking app, Kathmandu | izzyLabs',
     'Full-service matchmaking in Kathmandu, established 2077 B.S. Nine services from compatible matching through legal marriage and venue booking.'],
   // /work/amit-blends is a standalone HTML page, not a generated route shell.
@@ -31,7 +31,7 @@ const routes = {
   '/contact': ['contact', 'Contact izzyLabs: start an app, web or AI project',
     'Tell izzyLabs what you want to build: a website, a mobile app, AI integration, QA, or a complete product.'],
   '/ventures': ['ventures', 'Our ventures: products izzyLabs owns | izzyLabs',
-    'Products izzyLabs builds and runs itself, starting with Glow, the beauty booking app with a free AI skin scan.'],
+    'Original products from izzyLabs, including Gloww, an upcoming beauty marketplace, and CareNearby, a home support booking product.'],
   '/clients': ['clients', 'Client work: apps built with partners | izzyLabs',
     'Explore izzyLabs’ client work, including the design and development of Lami Nepal’s matchmaking app.'],
 };

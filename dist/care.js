@@ -8,7 +8,7 @@
   const backdrop=document.querySelector('.care-hover-backdrop');
   const covers={
     care:{name:'CareNearby',route:'#work-carenearby',image:'./assets/carenearby/logo-cover.webp',category:'Product Design, Healthcare',copy:['Care that feels personal.','Support that stays close.','A simpler way to connect.']},
-    glow:{name:'Glow',route:'#work-glow',image:'./assets/glow/cover.webp',category:'Product Design, Beauty',copy:['Discover your next favourite.','Make a little time for you.','Beauty, on your terms.']},
+    glow:{name:'Gloww',route:'#work-glow',image:'./assets/glow/cover.webp',category:'Product Design, Beauty',copy:['Discover your next favourite.','Make a little time for you.','Beauty, on your terms.']},
     lami:{name:'Lami Nepal',route:'#work-lami',image:'./assets/lami/cover.webp',category:'Product Design, Matchmaking',copy:['A familiar tradition.','A thoughtful digital experience.','A meaningful new beginning.']},
     all:{name:'All work',route:'#all-work',image:'./assets/izzylabs-infinity-chrome.png',category:'Originals & partnerships',copy:[]}
   };
