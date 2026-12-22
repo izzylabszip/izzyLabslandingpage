@@ -33,7 +33,7 @@ const routes = {
   '/ventures': ['ventures', 'Our ventures: products izzyLabs owns | izzyLabs',
     'Products izzyLabs builds and runs itself, starting with Glow, the beauty booking app with a free AI skin scan.'],
   '/clients': ['clients', 'Client work: apps built with partners | izzyLabs',
-    'Partner products izzyLabs designed and built, including CareNearby for home care in Ontario and Lami Nepal for matchmaking in Kathmandu.'],
+    'Explore izzyLabs’ client work, including the design and development of Lami Nepal’s matchmaking app.'],
 };
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
