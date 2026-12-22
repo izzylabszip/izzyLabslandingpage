@@ -56,6 +56,14 @@
     {
       "source": "/ai-integration-canada",
       "destination": "/_routes/ai-integration-canada.html"
+    },
+    {
+      "source": "/software-development-sudbury",
+      "destination": "/_routes/software-development-sudbury.html"
+    },
+    {
+      "source": "/latest-news/build-your-first-app-sudbury",
+      "destination": "/_routes/news-first-app-sudbury.html"
     }
   ],
   "redirects": [
