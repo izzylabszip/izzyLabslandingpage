@@ -299,7 +299,7 @@ bindDialogClose(enquiryDialog, "[data-close-enquiry]");
 const enquiryForm = document.querySelector("#project-enquiry-form");
 // Let the provider handle submission, recipient activation and any CAPTCHA.
 enquiryForm.method = "post";
-enquiryForm.action = "https://formsubmit.co/izzylabs.zip@gmail.com";
+enquiryForm.action = "https://formsubmit.co/hello@izzylabs.ca";
 const enquirySubject = document.createElement("input");
 enquirySubject.type = "hidden";
 enquirySubject.name = "_subject";
