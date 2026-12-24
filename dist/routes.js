@@ -36,3 +36,25 @@ document.addEventListener('contentroutechange', () => {
  faq.textContent = JSON.stringify({"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Do you offer LLM integration consultancy in Canada?","acceptedAnswer":{"@type":"Answer","text":"Yes. izzyLabs works with Canadian businesses to add LLM-powered features and AI agents to the tools they already use — connecting models, data, and workflows, with clear permissions, human approval, and evaluation built in."}}]});
  document.head.appendChild(faq);
 });
+
+// Populate the existing journal section without replacing shared page templates.
+function populateLatestNews() {
+ const list = document.querySelector('#latest-news .news-empty');
+ if (!list || list.dataset.journalReady) return;
+ const entries = [
+  {url: '/latest-news/what-to-automate-first-sudbury', title: 'What should a Sudbury business automate first?', summary: 'Three practical workflows and a simple way to test whether automation is worth it.', date: 'December 24, 2026'},
+  {url: '/latest-news/build-your-first-app-sudbury', title: 'Before you build your first app in Sudbury', summary: 'How to define a useful first version, test a prototype and find local entrepreneurship resources.'}
+ ];
+ const articles = entries.map(entry => {
+  const article = document.createElement('article');
+  const heading = document.createElement('h2');
+  heading.style.cssText = 'font:400 clamp(25px,3.2vw,44px)/1.12 var(--display);margin:10px 0 12px;letter-spacing:-.025em';
+  const a = document.createElement('a'); a.href = entry.url; a.textContent = entry.title; a.style.textDecoration = 'underline'; a.style.textUnderlineOffset = '5px';
+  const summary = document.createElement('p'); summary.textContent = entry.summary; summary.style.color = 'inherit'; summary.style.opacity = '.82';
+  article.style.cssText = 'padding:0 0 32px;max-width:760px';
+  if (entry.date) { const time = document.createElement('time'); time.dateTime='2026-12-24'; time.textContent=entry.date; article.append(time); }
+  heading.append(a); article.append(heading,summary); return article;
+ });
+ list.replaceChildren(...articles); list.dataset.journalReady = '1';
+}
+populateLatestNews();

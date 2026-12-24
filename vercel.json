@@ -64,6 +64,10 @@
     {
       "source": "/latest-news/build-your-first-app-sudbury",
       "destination": "/_routes/news-first-app-sudbury.html"
+    },
+    {
+      "source": "/latest-news/what-to-automate-first-sudbury",
+      "destination": "/_routes/news-automation-sudbury.html"
     }
   ],
   "redirects": [
