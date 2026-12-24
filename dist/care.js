@@ -127,7 +127,7 @@
     document.body.classList.remove('care-transitioning', 'care-revealing');
     transitionDestination=null;
     // Heavy 3D initialization must not steal frames from the page entrance.
-    if (!casePage.hidden) setTimeout(loadModels,100);
+
   }
   window.openStudioCase = async (key='care') => {
     if(!covers[key])return;
@@ -190,44 +190,10 @@
     if (destination&&routeId()!==destination) { history.pushState(null, '', pagePath(destination)); routeView(); }
   });
   window.addEventListener('popstate', clearTransition);
-  // Load locally bundled 3D only when the case study is visited.
-  let modelsRequested = false;
-  function loadModels() {
-    if (casePage.hidden || modelsRequested || transitionLayer) return;
-    modelsRequested = true;
-    import('./care-3d.js').then(module => module.initCareModels()).catch(() => {
-      modelsRequested = false; // The screenshot compositions remain available as a fallback.
-    });
-  }
   document.addEventListener('contentroutechange', () => {
-    if (transitionDestination&&routeId()!==transitionDestination) clearTransition();
-    loadModels();
+    if (transitionDestination && routeId() !== transitionDestination) clearTransition();
+    hidePreview();
   });
-  loadModels();
-
-  const steps = [...casePage.querySelectorAll('[data-care-step]')];
-  const screens = [...casePage.querySelectorAll('[data-care-screen]')];
-  const labels = ['01 / Choose your care', '02 / Make a plan', '03 / Choose your caregiver'];
-  function selectStep(index, focus = false) {
-    if (!Number.isInteger(index) || index < 0 || index >= steps.length) return;
-    steps.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
-    screens.forEach((screen, i) => {
-      screen.hidden = i !== index;
-      screen.classList.toggle('is-entering', i === index && !motion.matches);
-    });
-    casePage.querySelector('[data-care-step-label]').textContent = labels[index];
-    if (focus) steps[index].focus({preventScroll: true});
-  }
-  steps.forEach((button, index) => {
-    button.addEventListener('click', () => selectStep(index));
-    button.addEventListener('keydown', event => {
-      if (!['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
-      event.preventDefault();
-      const next = event.key === 'Home' ? 0 : event.key === 'End' ? steps.length - 1 : (index + (/Down|Right/.test(event.key) ? 1 : -1) + steps.length) % steps.length;
-      selectStep(next, true);
-    });
-  });
-
   const reveals = [...document.querySelectorAll('.care-case [data-care-reveal]')];
   if ('IntersectionObserver' in window && !motion.matches) {
     document.body.classList.add('care-motion-ready');
@@ -239,57 +205,6 @@
     reveals.forEach(element => revealObserver.observe(element));
   }
 
-  const film = document.querySelector('#care-film');
-  function playFilm() { film.play().catch(() => {}); }
-  let filmVisible = false;
-  function updateFilm() {
-    const blocked = document.hidden || casePage.hidden || document.body.classList.contains('menu-open') || document.body.classList.contains('has-overlay');
-    if (blocked || !filmVisible || motion.matches) film.pause();
-    else playFilm();
-  }
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(entries => {
-      filmVisible = entries[0].isIntersecting;
-      updateFilm();
-    }, {threshold: .45}).observe(film);
-  }
-  new MutationObserver(updateFilm).observe(document.body, {attributes: true, attributeFilter: ['class']});
-  document.addEventListener('visibilitychange', updateFilm);
-
-  let scrollFrame = 0;
-  const scenes = [...casePage.querySelectorAll('[data-care-parallax]')];
-  const story = casePage.querySelector('.care-device-story');
-  const deviceScene = story.querySelector('.care-device-scene');
-  let storyProgress = 0;
-  function updateStory() {
-    if (casePage.hidden) return;
-    const rect = story.getBoundingClientRect();
-    const target = motion.matches ? 1 : Math.max(0, Math.min(1, -rect.top / Math.max(1, rect.height - deviceScene.clientHeight)));
-    storyProgress += (target-storyProgress) * .18;
-    const x = Math.max(0,Math.min(1,(storyProgress-.04)/.5));
-    const spread = x*x*(3-2*x);
-    deviceScene.style.setProperty('--care-open',String(spread));
-    deviceScene.style.setProperty('--care-progress',String(Math.max(.02,storyProgress)));
-    if (deviceScene.dataset.mounted !== 'ready') {
-      const beat = storyProgress < .26 ? 0 : storyProgress < .72 ? 1 : 2;
-      deviceScene.querySelector('[data-care-scene-step]').textContent = ['01 / A familiar welcome','02 / Find your support','03 / Bring care closer'][beat];
-      deviceScene.querySelector('[data-care-scene-title]').textContent = ['Care starts here.','More choice. Less searching.','A connection that matters.'][beat];
-    }
-    if (Math.abs(target-storyProgress)>.001) queueDepth();
-  }
-  function updateDepth() {
-    scrollFrame = 0;
-    if (casePage.hidden) return;
-    updateStory();
-    if (motion.matches) return;
-    for (const scene of scenes) {
-      const rect = scene.getBoundingClientRect();
-      if (rect.bottom < 0 || rect.top > innerHeight) continue;
-      const offset = Math.max(-18, Math.min(18, (innerHeight / 2 - rect.top - rect.height / 2) * .045));
-      scene.style.setProperty('--care-shift', offset.toFixed(2) + 'px');
-    }
-  }
-  const queueDepth = () => { if (!scrollFrame && !casePage.hidden) scrollFrame = requestAnimationFrame(updateDepth); };
   const infoDialog = document.querySelector('.care-info-dialog');
   const infoContent = {
     careers: ['Join our team', 'We’re building thoughtful digital products at izzyLabs. Future opportunities and details about working with us will appear here.'],
@@ -307,15 +222,34 @@
   infoDialog.querySelector('.care-info-close').addEventListener('click',()=>infoDialog.close());
   infoDialog.addEventListener('click',event=>{if(event.target===infoDialog){const r=infoDialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)infoDialog.close();}});
   infoDialog.addEventListener('close',()=>{syncScrollLock();infoTrigger?.focus({preventScroll:true});});
-  window.addEventListener('scroll', queueDepth, {passive: true});
-  window.addEventListener('resize', queueDepth, {passive: true});
-  document.addEventListener('contentroutechange', () => { hidePreview(); updateFilm(); queueDepth(); });
-  motion.addEventListener('change', () => {
-    if (motion.matches) {
-      document.body.classList.remove('care-motion-ready');
-      scenes.forEach(scene => scene.style.setProperty('--care-shift', '0px'));
-    }
-    updateFilm();
-  });
-  queueDepth();
+
+const quiet=matchMedia('(prefers-reduced-motion: reduce)');
+const sync=v=>{if(quiet.matches||document.hidden||casePage.hidden||document.body.classList.contains("has-overlay")||!v.inFrame)v.pause();else {if(!v.src)v.src=v.dataset.src;v.play().catch(()=>{})}}
+const io=new IntersectionObserver(entries=>entries.forEach(({target:v,isIntersecting})=>{v.inFrame=isIntersecting;if(isIntersecting){
+    v.parentElement.classList.add('seen');
+    if(!v.poster) v.poster=v.dataset.poster;
+  }sync(v)}));
+const observe=v=>{v.muted=true;v.autoplay=false;io.observe(v)};
+document.querySelectorAll('.cn-studio-options').forEach(group=>{
+ const panel=group.parentElement;
+ const buttons=[...group.querySelectorAll('button')];
+ buttons.forEach((btn,index)=>btn.onclick=()=>{
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+ if(panel.matches('.cn-lens')){
+ panel.style.setProperty('--focusY',[25.5,33,48.5][index]+'%');
+ panel.style.setProperty('--focusH',[7.5,15.5,16][index]+'%');
+ panel.querySelector('p').textContent=['The hourly rate and minimum visit length appear together.','Training and checks sit just below the worker’s name.','Families can match specific tasks to the support offered.'][index];
+ }else panel.querySelectorAll('img').forEach((im,i)=>im.setAttribute('aria-hidden',String(i!==index)));
+ });
+});
+const vids={forEach:fn=>document.querySelectorAll('.cn-frame video').forEach(fn)};
+vids.forEach(observe);
+const mq=matchMedia('(max-width:730px)'),booking=document.querySelector('#booking-film');
+function selectFilm(){const prev=booking.querySelector('figure');if(prev){let v=prev.querySelector('video');io.unobserve(v);v.pause();prev.remove()}
+booking.append(booking.querySelectorAll('template')[Number(mq.matches)].content.cloneNode(true));observe(booking.querySelector('video'))}
+selectFilm();mq.onchange=selectFilm;
+quiet.onchange=()=>vids.forEach(sync);document.addEventListener('visibilitychange',()=>vids.forEach(sync));
+
+new MutationObserver(()=>vids.forEach(sync)).observe(document.body,{attributes:true,attributeFilter:['class']});
+motion.addEventListener('change',()=>{if(motion.matches)document.body.classList.remove('care-motion-ready')});
 })();
