@@ -340,6 +340,7 @@ enquiryForm.addEventListener("submit", event => {
     }
   }
   enquirySubject.value = "izzyLabs project enquiry — " + enquiryForm.elements.service.value;
+  if (!event.defaultPrevented) window.izzyAnalytics?.prepareEnquiryReturn(enquiryForm);
 });
 
 const header = document.querySelector("[data-header]");
