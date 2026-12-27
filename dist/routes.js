@@ -37,24 +37,18 @@ document.addEventListener('contentroutechange', () => {
  document.head.appendChild(faq);
 });
 
-// Populate the existing journal section without replacing shared page templates.
+// Reuse the static Latest News layout when navigating from another shell route.
 function populateLatestNews() {
- const list = document.querySelector('#latest-news .news-empty');
- if (!list || list.dataset.journalReady) return;
- const entries = [
-  {url: '/latest-news/what-to-automate-first-sudbury', title: 'What should a Sudbury business automate first?', summary: 'Three practical workflows and a simple way to test whether automation is worth it.', date: 'December 24, 2026'},
-  {url: '/latest-news/build-your-first-app-sudbury', title: 'Before you build your first app in Sudbury', summary: 'How to define a useful first version, test a prototype and find local entrepreneurship resources.'}
- ];
- const articles = entries.map(entry => {
-  const article = document.createElement('article');
-  const heading = document.createElement('h2');
-  heading.style.cssText = 'font:400 clamp(25px,3.2vw,44px)/1.12 var(--display);margin:10px 0 12px;letter-spacing:-.025em';
-  const a = document.createElement('a'); a.href = entry.url; a.textContent = entry.title; a.style.textDecoration = 'underline'; a.style.textUnderlineOffset = '5px';
-  const summary = document.createElement('p'); summary.textContent = entry.summary; summary.style.color = 'inherit'; summary.style.opacity = '.82';
-  article.style.cssText = 'padding:0 0 32px;max-width:760px';
-  if (entry.date) { const time = document.createElement('time'); time.dateTime='2026-12-24'; time.textContent=entry.date; article.append(time); }
-  heading.append(a); article.append(heading,summary); return article;
- });
- list.replaceChildren(...articles); list.dataset.journalReady = '1';
+ const page = document.getElementById('latest-news');
+ if (!page || page.querySelector('.editorial-news')) return;
+ page.innerHTML = `<section class="editorial-news" id="news-editorial-content"><h1 id="news-title" tabindex="-1" class="news-headline"><span class="news-line">We build things that run</span> <span class="news-amp">&amp;</span> <span class="news-line">We write words that spark thought.</span> </h1><div class="filters" role="group" aria-label="Filter articles"><div><span>Filters</span><button type="button" data-filter="Web" aria-pressed="false">Web</button><button type="button" data-filter="Apps" aria-pressed="false">Apps</button><button type="button" data-filter="Design" aria-pressed="false">Design</button><button type="button" data-filter="AI" aria-pressed="false">AI</button><button type="button" data-filter="Automation" aria-pressed="false">Automation</button></div><span role="status" id="result-count" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span></div><div class="stories"><a class="story" href="/latest-news/what-to-automate-first-sudbury" data-tags="Automation"><div class="row"><div><p class="credit">izzyLabs</p><h2>What should a Sudbury business automate first?</h2><div class="meta"><span>Automation</span><time datetime="2026-12-24">24 December 2026</time></div></div><div class="hover-art" aria-hidden="true"><img src="/assets/news/automation.webp" alt="" loading="lazy" decoding="async"></div></div></a><a class="story" href="/latest-news/build-your-first-app-sudbury" data-tags="Apps Design"><div class="row"><div><p class="credit">izzyLabs</p><h2>Before you build your first app in Sudbury</h2><div class="meta"><span>Product</span><time datetime="2026-12-21">21 December 2026</time></div></div><div class="hover-art" aria-hidden="true"><img src="/assets/news/product.webp" alt="" loading="lazy" decoding="async"></div></div></a></div><section class="newsletter" aria-labelledby="official-news"><h2 id="official-news">Let’s make it official</h2><p>Get news and insights from izzyLabs.</p><div class="newsletter-action"><a class="news-send" href="https://4b9c84e0.sibforms.com/serve/MUIFAOcUYzhuRVDX_5Sws1To7h8sHo7YA6GOaoFLngXwJ4lQYcvVd3tYChwierlTXp4-Gjx4984_cUleqwMLqJhx2F1xGcJz5aYwjfwOifTkRD4p9wlIngeBnGkMHCUknDLDcdbRfFxdxwBi-N19FQyCMvfkUC_-Mld-OQpVJVle3K2eNzBsflvAYjTiKgHQyNXsPi3DzU4LfDMKkw==" target="_blank" rel="noopener">Subscribe</a></div></section><footer class="care-contact-footer" aria-labelledby="news-help-title">
+          <div class="care-footer-sky" aria-hidden="true"></div>
+          <div class="care-help"><h2 id="news-help-title">How can<br>we help?</h2><div class="care-help-links">
+            <button type="button" data-open-enquiry>Work together <span aria-hidden="true">↗</span></button>
+            <button type="button" data-care-info="careers">Join our team <span aria-hidden="true">↗</span></button>
+            <button type="button" data-open-enquiry>Just say hello <span aria-hidden="true">↗</span></button>
+          </div></div>
+          <div class="care-footer-bottom"><a href="/" class="care-footer-brand" aria-label="izzyLabs home">izzyLabs</a><nav aria-label="Social media"><button type="button" aria-disabled="true" title="Link coming soon">LinkedIn</button><button type="button" aria-disabled="true" title="Link coming soon">Instagram</button><button type="button" aria-disabled="true" title="Link coming soon">X</button><button type="button" aria-disabled="true" title="Link coming soon">Medium</button></nav><nav aria-label="Company"><button type="button" data-care-info="careers">Careers</button><button type="button" data-open-enquiry>Contact</button></nav><nav aria-label="Information"><button type="button" data-care-info="privacy">Privacy</button><button type="button" data-care-info="accessibility">Accessibility</button></nav></div>
+        </footer></section>`;
 }
 populateLatestNews();

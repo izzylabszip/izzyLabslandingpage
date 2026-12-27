@@ -1,0 +1,5 @@
+# Shared page motion and editorial layout
+- Every existing or future route loads `/compact-header.css`, `/vendor/lenis.min.js` and `/compact-header.js`. The desktop header settles at 645 × 54 CSS pixels after scroll, viewport width permitting; mobile retains 12 px side margins. Contact retains its existing header styling/behavior but uses the same scrolling library. Shared SPA route changes recalculate the rail and scroll dimensions.
+- Lenis wheel smoothing uses lerp .1; native touch, keyboard, modal scrolling and reduced-motion preferences are preserved. Never add a second page-level smooth-scroller.
+- New editorial pages use `/news-editorial.css` and the common case-study footer. Preserve actual article wording, verified dates, metadata, internal links and authorship; do not publish draft articles or replacement photos without the owner's separate approval. Newsletter links open the configured Brevo double-opt-in form.
+- Verify header, light/dark, menu, article navigation, overflow and reduced motion at desktop and mobile sizes before release.

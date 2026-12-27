@@ -1,0 +1,62 @@
+/* Keep each route's glass colour, controls and open-menu behaviour. */
+body:not(.menu-open):not(.contact-view) header[data-rail][data-compact]{
+ --inset:max(12px,calc((100% - 645px)/2));
+ position:fixed!important;box-sizing:border-box;z-index:40;
+ inset:calc(12px * var(--shrink)) calc(var(--inset) * var(--shrink)) auto!important;
+ width:auto!important;height:54px!important;padding:0 23px!important;
+ border-radius:calc(27px * var(--shrink))!important;
+ transition:background-color .25s,color .25s,border-color .25s,box-shadow .25s!important;
+}
+body:not(.menu-open):not(.contact-view) header[data-rail].site-header[data-compact]{
+ background-color:color-mix(in srgb,var(--care-glass,var(--glass,#0009)) calc(100% * var(--shrink)),transparent)!important;
+ border:1px solid color-mix(in srgb,var(--care-line,var(--line,#ffffff25)) calc(100% * var(--shrink)),transparent)!important;
+ backdrop-filter:blur(calc(22px * var(--shrink))) saturate(140%);
+}
+body:not(.menu-open):not(.contact-view) header[data-rail][data-compact] .wordmark{font-size:23px!important}
+body:not(.menu-open):not(.contact-view) header[data-rail][data-compact] .header-location{font-size:12px}
+body:not(.menu-open):not(.contact-view) header[data-rail][data-compact] .menu-toggle{font-size:12px;line-height:1;min-height:24px}
+header.top[data-rail]{height:54px;display:flex;align-items:center;border-bottom:none}
+header.top[data-compact]{background:#070709cc;backdrop-filter:blur(22px);box-shadow:inset 0 0 0 1px #ffffff25}
+header.top[data-compact]+main{margin-top:54px}
+header.top[data-rail] .nav{width:100%;padding:0;gap:clamp(8px,2vw,24px);align-items:center;flex-wrap:nowrap;white-space:nowrap}
+header.top[data-rail] .nav a:not(.brand){font-size:14px;text-decoration:none}
+header.top[data-rail] .nav a:hover{opacity:.75}
+header.top[data-rail]:not([data-compact]){padding-inline:20px}
+@media(max-width:780px){
+ body:not(.menu-open):not(.contact-view) header[data-rail][data-compact]{padding:0 12px!important}
+ body:not(.menu-open):not(.contact-view) header[data-rail][data-compact] .wordmark{font-size:clamp(19px,5.6vw,23px)!important}
+ body:not(.menu-open):not(.contact-view) header[data-rail][data-compact] .header-location{display:none!important}
+ body:not(.menu-open):not(.contact-view) header[data-rail][data-compact] .menu-toggle{min-height:40px}
+ header.top[data-rail] .nav a:not(.brand){font-size:clamp(10px,3vw,14px)}
+ header.top[data-rail] .nav .brand{font-size:clamp(15px,4.5vw,21px)}
+}
+@media(prefers-reduced-motion:reduce){
+ body:not(.menu-open):not(.contact-view) header[data-rail][data-compact]{transition:none!important}
+}
+body.screen-home:not(.menu-open):not(.contact-view) header[data-rail].site-header{
+ height:54px!important;padding-block:0!important;box-sizing:border-box;
+ transition:background-color .25s,color .25s,border-color .25s!important
+}
+@media(max-width:355px){
+ body.screen-home:not(.menu-open):not(.contact-view) header[data-rail][data-compact]{padding-inline:6px!important}
+ header.top[data-rail][data-compact]{padding-inline:6px!important}
+}
+body:not(.menu-open):not(.contact-view) header[data-rail].site-header:not([data-compact]){
+ inset:0 0 auto!important;background:transparent!important;border-color:transparent!important;
+ box-shadow:none!important;backdrop-filter:none!important
+}
+body:not(.menu-open):not(.contact-view) header[data-rail][data-compact].site-header .header-contact,
+body:not(.menu-open):not(.contact-view) header[data-rail][data-compact].site-header .theme-toggle{align-self:center}
+@media(min-width:781px){
+ body:not(.menu-open):not(.contact-view) header[data-rail][data-compact].site-header .header-actions{gap:4px}
+ body:not(.menu-open):not(.contact-view) header[data-rail][data-compact].site-header .header-actions .header-contact:not(:hover):not(:focus-visible),
+ body:not(.menu-open):not(.contact-view) header[data-rail][data-compact].site-header .header-actions .theme-toggle{width:28px;padding:0;display:grid;place-items:center}
+ body:not(.menu-open):not(.contact-view) header[data-rail][data-compact].site-header .theme-toggle span,
+ body:not(.menu-open):not(.contact-view) header[data-rail][data-compact].site-header .header-contact b{width:24px;height:24px}
+ body:not(.menu-open):not(.contact-view) header[data-rail][data-compact].site-header .header-contact b{right:2px;top:50%;transform:translateY(-50%)}
+}
+html.lenis{scroll-behavior:auto!important}
+html.lenis,html.lenis body{height:auto}
+.lenis:not(.lenis-autoToggle).lenis-stopped{overflow:clip}
+.lenis [data-lenis-prevent],.lenis [data-lenis-prevent-wheel],.lenis [data-lenis-prevent-touch]{overscroll-behavior:contain}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
