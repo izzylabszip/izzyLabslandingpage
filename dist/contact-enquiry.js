@@ -5,10 +5,25 @@
   const button = form.querySelector('button[type=submit]');
   const label = button.querySelector('[data-submit-label]');
   const challenge = document.querySelector('#enquiry-challenge');
+  const retry = document.querySelector('#retry-check');
+  retry.onclick = () => {
+    retry.hidden = true;
+    message('Checking…');
+    if (widget !== undefined && window.turnstile) window.turnstile.reset(widget);
+    else configure();
+  };
+  const layout = document.querySelector('#contact .contact-layout');
+  window.addEventListener('wheel', e => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || innerWidth < 960 ||
+        document.documentElement.scrollHeight > innerHeight + 1 || e.target.closest('textarea,select,dialog') || e.ctrlKey) return;
+    layout.getAnimations().filter(a=>a.id==='contact-drift').forEach(a=>a.cancel());
+    layout.animate([{translate:'0 0'},{translate:'0 '+Math.max(-7,Math.min(7,-e.deltaY*.08))+'px',offset:.28},{translate:'0 0'}],
+      {id:'contact-drift',duration:550,easing:'ease-out'});
+  }, {passive:true});
   let token = '', widget, ready = false, busy = false, resetTimer;
   function buttonState(state,text){button.dataset.submitState=state;label.textContent=text;label.classList.remove('submit-transition');void label.offsetWidth;label.classList.add('submit-transition');}
   form.addEventListener('input',()=>{if(button.dataset.submitState==='success'){clearTimeout(resetTimer);buttonState('idle','Submit');message('');}});
-  function message(text, state = '') { status.textContent = text; status.dataset.state = state; }
+  function message(text, state = '') { retry.hidden = !(state==='error' && !ready); status.textContent = text; status.dataset.state = state; }
   const local = ['localhost','127.0.0.1'].includes(location.hostname);
   async function configure() {
     try {
@@ -23,8 +38,8 @@
       const script = document.createElement('script');
       script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;
       script.onload = () => {
-        try { widget=window.turnstile.render(challenge,{sitekey:config.siteKey,'response-field':false,action:'enquiry',theme:'auto',size:challenge.clientWidth < 300 ? 'compact' : 'flexible',
-          callback:value=>{token=value;ready=true;if(button.dataset.submitState!=='success')message('');},
+        try { widget=window.turnstile.render(challenge,{sitekey:config.siteKey,'response-field':false,action:'enquiry',theme:document.body.classList.contains('care-light')?'light':'dark',appearance:'interaction-only',size:challenge.clientWidth < 300 ? 'compact' : 'flexible',
+          callback:value=>{token=value;ready=true;retry.hidden=true;if(button.dataset.submitState!=='success' && status.dataset.state!=='error')message('');},
           'expired-callback':()=>{token='';ready=false;message('Please complete the security check again.','error');},
           'error-callback':()=>{token='';ready=false;message('Security check unavailable. Please try again or email us directly.','error');}}); } catch { message('Security check unavailable. Please email us directly.','error'); }
       };
@@ -50,7 +65,7 @@
       if (response.status === 429) { message('Too many attempts. Please wait a minute and try again.','error'); return; }
       const result=await response.json();
       await new Promise(resolve=>setTimeout(resolve,Math.max(0,(local?1600:650)-(Date.now()-started))));
-      if(!response.ok||result.ok!==true){message(result.error||'We could not send your message. Please try again.','error');return;}
+      if(!response.ok||result.ok!==true){if(result.code?.startsWith('verification')) ready=false;message(result.error||'We could not send your message. Please try again.','error');return;}
       form.reset();accepted=true;buttonState('success','Message received');
       message(local?'Preview complete — no email sent.':'Message received.','success');
       if (!local) window.izzyAnalytics?.recordConfirmedEnquiry();

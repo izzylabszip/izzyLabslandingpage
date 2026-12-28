@@ -1,7 +1,7 @@
 'use strict';
 
 // Vercel Node function. Configuration is server-only except the separately
-// configured public widget key. No preview bypass and no network retries.
+// configured public widget key. No preview bypass and no email delivery retries.
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const BREVO_SEND = 'https://api.brevo.com/v3/smtp/email';
 const RECIPIENT = 'hello@izzylabs.ca';
@@ -42,8 +42,8 @@ function getConfig(env) {
   const origins = parseList(env.ENQUIRY_ALLOWED_ORIGINS);
   const hostnames = parseList(env.TURNSTILE_ALLOWED_HOSTNAMES).map(x => x.toLowerCase());
   const sender = typeof env.BREVO_SENDER_EMAIL === 'string' ? env.BREVO_SENDER_EMAIL.trim().toLowerCase() : '';
-  const turnstileSecret = env.TURNSTILE_SECRET_KEY;
-  const apiKey = env.BREVO_API_KEY;
+  const turnstileSecret = env.TURNSTILE_SECRET_KEY?.trim();
+  const apiKey = env.BREVO_API_KEY?.trim();
   if (!origins.length || !hostnames.length || !ALLOWED_SENDERS.has(sender) ||
       typeof turnstileSecret !== 'string' || !turnstileSecret.trim() || LINE_CONTROL.test(turnstileSecret) ||
       typeof apiKey !== 'string' || !apiKey.trim() || LINE_CONTROL.test(apiKey)) return null;
@@ -153,15 +153,29 @@ function createHandler({ env = process.env, fetchImpl = globalThis.fetch } = {})
     // One-time Turnstile tokens are verified at the provider; expired or replayed
     // tokens fail without sending. No in-memory or durable rate-limit claim.
     try {
-      const verification = await fetchImpl(SITEVERIFY, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ secret: config.turnstileSecret, response: fields.token }),
-        signal: AbortSignal.timeout(7000),
-        redirect: 'error'
-      });
-      if (!verification.ok) return fail(res, 503, 'verification_unavailable', 'Verification is temporarily unavailable. Please try again later.');
-      const verdict = await verification.json();
+      const idempotency_key = require('node:crypto').randomUUID();
+      let verdict;
+      for (let attempt=0; attempt<2; attempt++) {
+        try {
+          const verification = await fetchImpl(SITEVERIFY, {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({secret:config.turnstileSecret,response:fields.token,idempotency_key}),
+            signal:AbortSignal.timeout(4000),redirect:'error'
+          });
+          if (verification.status >= 500 && !attempt) continue;
+          verdict = await verification.json();
+          const errors = verdict?.['error-codes'] || [];
+          if (!attempt && errors.includes('internal-error')) continue;
+          if (!verification.ok || errors.includes('invalid-input-secret') || errors.includes('missing-input-secret') || errors.includes('internal-error')) {
+            console.error('enquiry_check',verification.status,errors.includes('invalid-input-secret')?'invalid-secret':errors.includes('internal-error')?'provider':'unavailable');
+            return fail(res,503,'verification_unavailable','Verification unavailable. Please email hello@izzylabs.ca or retry shortly.');
+          }
+          break;
+        } catch (err) {
+          if (!attempt && ['TimeoutError','TypeError','AbortError'].includes(err.name)) continue;
+          throw err;
+        }
+      }
       const hostname = typeof verdict?.hostname === 'string' ? verdict.hostname.toLowerCase() : '';
       // Bind the verified token to the exact request page, not merely some
       // other site that happens to be in the environment allowlist.
@@ -170,6 +184,7 @@ function createHandler({ env = process.env, fetchImpl = globalThis.fetch } = {})
         return fail(res, 400, 'verification', 'Verification expired or was unsuccessful. Please complete verification again.');
       }
     } catch {
+      console.error('enquiry_check','network-or-response');
       return fail(res, 503, 'verification_unavailable', 'Verification is temporarily unavailable. Please try again later.');
     }
 
@@ -203,6 +218,7 @@ function createHandler({ env = process.env, fetchImpl = globalThis.fetch } = {})
       // Brevo's documented success is HTTP 201; other 2xx statuses are
       // not treated as success without the documented acceptance response.
       if (delivery.status !== 201 || !delivery.ok) {
+        console.error("enquiry_delivery",delivery.status);
         return fail(res, 502, 'delivery_unconfirmed', 'We could not confirm your message was accepted. Please contact hello@izzylabs.ca instead.');
       }
       const receipt = await delivery.json();

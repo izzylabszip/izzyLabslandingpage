@@ -104,3 +104,32 @@ body.info-view:not(.menu-open):has(:is(#contact,#careers):not([hidden])) .header
 body.info-view:not(.menu-open):has(:is(#contact,#careers):not([hidden])) .header-actions .theme-toggle[aria-pressed="true"] span::before{transform:rotate(180deg)}
 body.info-view:not(.menu-open):has(:is(#contact,#careers):not([hidden])) .header-actions .theme-toggle:focus-visible{outline:2px solid var(--cc-accent);outline-offset:0}
 @media(prefers-reduced-motion:reduce){body.info-view:not(.menu-open):has(:is(#contact,#careers):not([hidden])) .header-actions .theme-toggle span::before{transition:none}}
+#contact .career-switch{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+body.contact-view:not(.menu-open) .site-header{position:fixed!important;top:0!important;transform:none!important;transition:none!important}
+#contact .form-submit{display:grid;grid-template-columns:1fr auto;gap:10px 16px}
+#contact .newsletter-link{font:400 14px/1.4 var(--sans);justify-self:start}
+#contact .newsletter-link:hover{color:var(--cc-accent)}
+#contact .enquiry-send{grid-column:2;grid-row:1}
+#contact #enquiry-status{grid-column:1/-1;grid-row:2;max-width:none;margin:0}
+#contact #retry-check{font:inherit;background:none;color:inherit;border:0;padding:6px 0;text-decoration:underline}
+#contact .enquiry-security{margin:0;min-width:0}
+#contact #enquiry-challenge{min-height:0}
+@media(min-width:960px){
+ #contact.contact-page:not([hidden]){display:flex;flex-direction:column;justify-content:space-between;padding:clamp(82px,14dvh,165px) 4vw clamp(18px,4dvh,42px);gap:24px;box-sizing:border-box}
+ #contact .contact-layout,#contact .contact-footer{width:100%;margin:0 auto}
+ #contact .contact-intro h1{margin-bottom:clamp(28px,5dvh,65px);font-size:min(7.7vw,12dvh,118px)}
+ #contact .contact-intro p{margin:0 0 clamp(12px,2dvh,22px)}
+ #contact .career-switch{margin-top:24px}
+ #contact #project-enquiry-form{row-gap:clamp(14px,3dvh,36px)}
+ #contact form label{gap:6px}
+ #contact form :is(input,textarea,select){padding:6px 0 9px}
+ #contact form textarea{min-height:72px;height:clamp(76px,12dvh,138px)}
+ #contact .contact-footer{gap:24px 4vw;align-items:center;font-size:13px}
+ #contact .contact-footer-group{flex-direction:row;gap:1.6vw}
+}
+@media(min-width:960px) and (max-height:780px){
+ #contact.contact-page:not([hidden]){padding-block:82px 18px;gap:15px}
+ #contact #project-enquiry-form{row-gap:14px}
+ #contact .contact-intro>div{font-size:16px}
+}
+@media(max-width:480px){#contact .newsletter-link{font-size:13px}#contact .form-submit{gap:10px}}

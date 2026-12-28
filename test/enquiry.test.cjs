@@ -168,3 +168,29 @@ test('provider rejection of replayed one-time token prevents duplicate delivery'
   assert.equal(calls.filter(x=>x.url.startsWith('https://api.brevo.com/')).length,1);
   assert.equal(calls.filter(x=>x.url.includes('siteverify')).length,2);
 });
+
+test('retries a transient provider fault only once',async()=>{
+  const calls=[];
+  const out=await submit({fetchImpl:mockProviders({calls,check:{success:false,'error-codes':['internal-error']}})});
+  assert.equal(calls.length,2);
+  assert.equal(out.status,503);
+});
+test('retries transient verification with one idempotency key and sends only once',async()=>{
+  const calls=[], mock=mockProviders({calls});
+  let key;
+  const out=await submit({fetchImpl:async(url,opts)=>{
+    if(!key){key=JSON.parse(opts.body).idempotency_key;throw new TypeError('network');}
+    return mock(url,opts);
+  }});
+  assert.ok(key);
+  assert.equal(JSON.parse(calls[0].opts.body).idempotency_key,key);
+  assert.equal(calls.length,2);
+  assert.equal(out.status,200);
+});
+test('invalid verification credentials fail closed before email',async()=>{
+  const calls=[];
+  const out=await submit({fetchImpl:mockProviders({calls,check:{success:false,'error-codes':['invalid-input-secret']}})});
+  assert.equal(calls.length,1);
+  assert.equal(out.status,503);
+  assert.equal(out.body.code,'verification_unavailable');
+});
