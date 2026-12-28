@@ -234,15 +234,25 @@ function createHandler({ env = process.env, fetchImpl = globalThis.fetch } = {})
     }
     // Never retry or reverse a successful enquiry for an optional signup.
     if (payload.newsletter === true) {
+      // Keep the Contacts credential independent of the transactional mail key.
+      // A missing or misconfigured newsletter key must not disrupt enquiries.
+      const newsletterKey = typeof env.BREVO_NEWSLETTER_API_KEY === 'string' ? env.BREVO_NEWSLETTER_API_KEY.trim() : '';
+      if (!newsletterKey || LINE_CONTROL.test(newsletterKey) || newsletterKey === config.apiKey) {
+        console.warn('newsletter_confirmation', 'newsletter-key-unavailable');
+        return send(res,200,{ok:true,newsletter:'unconfirmed'});
+      }
       let newsletter = 'unconfirmed';
       try {
         const doi = await fetchImpl('https://api.brevo.com/v3/contacts/doubleOptinConfirmation', {
           method:'POST', redirect:'error', signal:AbortSignal.timeout(4000),
-          headers:{'Content-Type':'application/json','api-key':config.apiKey},
+          headers:{'Content-Type':'application/json','api-key':newsletterKey},
           body:JSON.stringify({email:fields.email,includeListIds:[3],templateId:4,
             redirectionUrl:'https://izzylabs.ca/latest-news'})
         });
-        if (doi.status === 201) newsletter = 'pending';
+        if (doi.status === 201 && doi.ok) {
+          newsletter = 'pending';
+          console.info('newsletter_confirmation', 'accepted');
+        }
         else console.warn('newsletter_confirmation',doi.status);
       } catch { console.warn('newsletter_confirmation','unavailable'); }
       return send(res,200,{ok:true,newsletter});

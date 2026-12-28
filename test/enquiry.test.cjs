@@ -9,7 +9,8 @@ const ENV = Object.freeze({
   TURNSTILE_ALLOWED_HOSTNAMES: 'izzylabs.ca,preview.izzylabs.ca',
   TURNSTILE_SECRET_KEY: 'unit-test-not-a-real-secret',
   BREVO_SENDER_EMAIL: 'hello@news.izzylabs.ca',
-  BREVO_API_KEY: 'unit-test-not-a-real-api-key'
+  BREVO_API_KEY: 'unit-test-not-a-real-api-key',
+  BREVO_NEWSLETTER_API_KEY: 'unit-test-separate-newsletter-key'
 });
 const valid = () => ({
   name: 'Test Contact',
@@ -41,6 +42,7 @@ function mockProviders({ check = verdict(), deliveryStatus = 201, deliveryBody =
       return result(200, check);
     }
     if (url === 'https://api.brevo.com/v3/smtp/email') {
+      assert.equal(opts.headers['api-key'],ENV.BREVO_API_KEY);
       if (failure === 'delivery') throw Error('synthetic timeout');
       return result(deliveryStatus, deliveryBody);
     }
@@ -93,7 +95,7 @@ test('rejects wrong and missing Origin', async () => {
   }
 });
 test('fails closed on missing/invalid configuration and unapproved sender', async () => {
-  for (const key of Object.keys(ENV)) {
+  for (const key of Object.keys(ENV).filter(k=>k!=='BREVO_NEWSLETTER_API_KEY')) {
     const env={...ENV}; delete env[key];
     const out=await submit({env});assert.equal(out.status,503,key); assert.equal(out.calls.length,0);
   }
@@ -202,6 +204,7 @@ for (const mode of ['unchecked','checked','timeout','rejected','mail-failed','in
     const out=await submit({payload:{...valid(),newsletter:mode==='invalid'?'true':mode!=='unchecked'},fetchImpl:async(url,opts)=>{
       if(!url.endsWith('/doubleOptinConfirmation')) return mock(url,opts);
       calls.push({url,opts});
+      assert.equal(opts.headers['api-key'],ENV.BREVO_NEWSLETTER_API_KEY);
       if(mode==='timeout')throw Error('offline');
       return result(mode==='rejected'?400:201,{});
     }});
@@ -213,5 +216,30 @@ for (const mode of ['unchecked','checked','timeout','rejected','mail-failed','in
       assert.equal(calls.some(c=>c.url.endsWith('doubleOptinConfirmation')),false);
       assert.equal(out.body.ok,mode==='unchecked');
     }
+  });
+}
+
+test('newsletter permission denial does not retry or fail an accepted enquiry', async()=>{
+  const calls=[], mock=mockProviders({calls});
+  const out=await submit({payload:{...valid(),newsletter:true},fetchImpl:async(url,opts)=>{
+    if (!url.endsWith('/doubleOptinConfirmation')) return mock(url,opts);
+    calls.push({url,opts});
+    assert.equal(opts.headers['api-key'],ENV.BREVO_NEWSLETTER_API_KEY);
+    return result(403,{code:'permission_denied'});
+  }});
+  assert.equal(calls.length,3);
+  assert.deepEqual(out.body,{ok:true,newsletter:'unconfirmed'});
+});
+
+for(const [name,key] of [['missing',undefined],['blank',' '],['same as enquiry',ENV.BREVO_API_KEY],['invalid controls','not-a-key\nextra']]){
+  test('newsletter credential '+name+' is isolated from enquiry success',async()=>{
+    const calls=[], env={...ENV,BREVO_NEWSLETTER_API_KEY:key};
+    const out=await submit({env,payload:{...valid(),newsletter:true},calls});
+    assert.equal(out.status,200);
+    assert.equal(calls.length,2);
+    assert.deepEqual(out.body,{ok:true,newsletter:'unconfirmed'});
+    const standard=await submit({env,payload:valid()});
+    assert.deepEqual(standard.body,{ok:true});
+    assert.equal(standard.calls.length,2);
   });
 }
