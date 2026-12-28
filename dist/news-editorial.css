@@ -90,3 +90,26 @@ body.care-light .editorial-news .credit{color:#67666b}
  .editorial-news .news-headline{width:min(88%,1500px);margin-left:max(9.95%,calc((100% - 1360px)/2));margin-right:auto;text-wrap:wrap}
  .editorial-news .news-headline .news-line{text-wrap:wrap}
 }
+
+
+/* Licensed Sudbury photography; approved article dimensions and 80% vignette. */
+.sudbury-photo { position:relative;isolation:isolate;--strength:.80; }
+.sudbury-photo img { object-position:var(--position,50% 50%); }
+.sudbury-photo::after { content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+ background:radial-gradient(ellipse 70% 78% at 50% 48%,transparent 32%,rgba(0,0,0,calc(var(--strength)*.17)) 63%,rgba(0,0,0,var(--strength)) 100%);
+ box-shadow:inset 0 0 46px rgba(0,0,0,calc(var(--strength)*.25)); }
+@media(max-width:780px){.sudbury-photo img{object-position:var(--mobile-position,var(--position,50% 50%))}}
+
+.news-article-body .reading .table-wrap:focus-visible{outline:2px solid #a18be8;outline-offset:4px}
+@media(max-width:780px){.editorial-article .article-meta{grid-template-columns:minmax(0,1fr) auto}.editorial-article .article-meta time{white-space:normal;text-align:right;overflow-wrap:anywhere}}
+/* Licensed photography and reviewed-by treatment; no other layout changes. */
+ .editorial-article .cover.sudbury-photo{margin-bottom:0}
+ .editorial-article .photo-credit{margin:10px 24px clamp(80px,10vw,140px);font-size:11px;line-height:1.5;color:var(--news-muted)}
+ .editorial-article .photo-credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+ .editorial-news .hover-credit{position:absolute;z-index:2;bottom:9px;left:10px;right:10px;font-size:10px;line-height:1.2;color:#fff;text-shadow:0 1px 3px #000;text-align:left}
+ .editorial-article .article-meta .article-byline{display:flex;flex-direction:column;gap:12px;min-width:0}
+ .editorial-article .reviewer{display:flex;align-items:center;gap:11px;min-width:0}
+ .editorial-article .reviewer img{width:42px;height:42px;display:block;object-fit:cover;border-radius:50%;flex-shrink:0}
+ .editorial-article .reviewer strong{font-weight:500;color:var(--news-fg);display:block;line-height:1.35}
+ .editorial-article .reviewer small{font-size:12px;color:var(--news-muted);display:block;line-height:1.4;overflow-wrap:anywhere}
+ @media(max-width:780px){.editorial-article .photo-credit{margin:8px 12px 56px;font-size:10px}.editorial-article .article-meta .article-byline{grid-column:1/-1;gap:10px;margin-bottom:4px}.editorial-article .reviewer img{width:38px;height:38px}.editorial-article .reviewer small{font-size:11px}}

@@ -68,6 +68,18 @@
     {
       "source": "/latest-news/what-to-automate-first-sudbury",
       "destination": "/_routes/news-automation-sudbury.html"
+    },
+    {
+      "source": "/latest-news/compare-website-quotes-sudbury",
+      "destination": "/_routes/news-compare-website-quotes-sudbury.html"
+    },
+    {
+      "source": "/latest-news/ai-agents-vs-traditional-automation",
+      "destination": "/_routes/news-ai-agents-vs-traditional-automation.html"
+    },
+    {
+      "source": "/latest-news/when-to-redesign-website-sudbury",
+      "destination": "/_routes/news-when-to-redesign-website-sudbury.html"
     }
   ],
   "redirects": [

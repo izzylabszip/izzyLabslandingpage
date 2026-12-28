@@ -9,7 +9,8 @@
   const routes = new Set(['/', '/what-we-do', '/about-us', '/contact', '/work', '/ventures', '/clients',
     '/work/glow', '/work/carenearby', '/work/lami-nepal', '/work/amit-blends', '/latest-news',
     '/web-development-sudbury', '/ai-integration-canada', '/software-development-sudbury',
-    '/latest-news/build-your-first-app-sudbury', '/latest-news/what-to-automate-first-sudbury']);
+    '/latest-news/build-your-first-app-sudbury', '/latest-news/what-to-automate-first-sudbury',
+    '/latest-news/compare-website-quotes-sudbury', '/latest-news/ai-agents-vs-traditional-automation', '/latest-news/when-to-redesign-website-sudbury']);
   const path = () => location.pathname.replace(/\/$/, '') || '/';
   const safePage = () => routes.has(path()) ? location.origin + path() : null;
   const safeReferrer = () => {
@@ -146,3 +147,4 @@
   document.addEventListener('contentroutechange', trackPage);
   window.addEventListener('pageshow', trackPage);
 })();
+
