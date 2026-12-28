@@ -80,6 +80,10 @@
     {
       "source": "/latest-news/when-to-redesign-website-sudbury",
       "destination": "/_routes/news-when-to-redesign-website-sudbury.html"
+    },
+    {
+      "source": "/careers",
+      "destination": "/_routes/careers.html"
     }
   ],
   "redirects": [

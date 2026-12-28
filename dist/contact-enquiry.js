@@ -1,0 +1,62 @@
+(() => {
+  const form = document.querySelector('form[data-contact-enhanced]');
+  if (!form || location.pathname.replace(/\/$/,'') !== '/contact') return;
+  const status = document.querySelector('#enquiry-status');
+  const button = form.querySelector('button[type=submit]');
+  const label = button.querySelector('[data-submit-label]');
+  const challenge = document.querySelector('#enquiry-challenge');
+  let token = '', widget, ready = false, busy = false, resetTimer;
+  function buttonState(state,text){button.dataset.submitState=state;label.textContent=text;label.classList.remove('submit-transition');void label.offsetWidth;label.classList.add('submit-transition');}
+  form.addEventListener('input',()=>{if(button.dataset.submitState==='success'){clearTimeout(resetTimer);buttonState('idle','Submit');message('');}});
+  function message(text, state = '') { status.textContent = text; status.dataset.state = state; }
+  const local = ['localhost','127.0.0.1'].includes(location.hostname);
+  async function configure() {
+    try {
+      const res = await fetch('/api/enquiry-config', {cache:'no-store'});
+      const config = await res.json();
+      if (local && config.preview === true) {
+        token='local-preview-not-a-real-token'; ready=true;
+        challenge.textContent='Local preview · submissions are simulated, no email is sent.';
+        return;
+      }
+      if (!res.ok || !config.siteKey) throw new Error();
+      const script = document.createElement('script');
+      script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;
+      script.onload = () => {
+        widget=window.turnstile.render(challenge,{sitekey:config.siteKey,action:'enquiry',theme:'auto',size:challenge.clientWidth < 300 ? 'compact' : 'flexible',
+          callback:value=>{token=value;ready=true;if(button.dataset.submitState!=='success')message('');},
+          'expired-callback':()=>{token='';ready=false;message('Please complete the security check again.','error');},
+          'error-callback':()=>{token='';ready=false;message('Security check unavailable. Please try again or email us directly.','error');}});
+      };
+      script.onerror=()=>message('Security check unavailable. Please email us directly.','error');
+      document.head.append(script);
+    } catch { message('The enquiry form is not available right now. Please email hello@izzylabs.ca.','error'); }
+  }
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (busy) return;
+    for(const name of ['name','brief','email']) form.elements[name].value=form.elements[name].value.trim();
+    if (!form.reportValidity()) return;
+    if (!ready || !token) { message('Please complete the security check before sending.','error'); return; }
+    const data=Object.fromEntries(new FormData(form));
+    data.turnstileToken=token;
+    const from=new URLSearchParams(location.search).get('from');
+    if(['web-development-sudbury','ai-integration-canada','software-development-sudbury'].includes(from))data.source=from;
+    clearTimeout(resetTimer);busy=true;button.disabled=true;form.setAttribute('aria-busy','true');buttonState('sending','Sending');message('');
+    const started=Date.now();let accepted=false;
+    try {
+      const response=await fetch('/api/enquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(20000)});
+      const result=await response.json();
+      await new Promise(resolve=>setTimeout(resolve,Math.max(0,(local?1600:650)-(Date.now()-started))));
+      if(!response.ok||result.ok!==true){message(result.error||'We could not send your message. Please try again.','error');return;}
+      form.reset();accepted=true;buttonState('success','Message received');
+      message(local?'Preview complete — no email sent.':'Message received.','success');
+      if (!local) window.izzyAnalytics?.recordConfirmedEnquiry();
+    }catch{message('We could not confirm delivery. Your details are preserved. Please email us directly before retrying.','error');}
+    finally{
+      busy=false;button.disabled=false;form.removeAttribute('aria-busy');if(accepted){resetTimer=setTimeout(()=>buttonState('idle','Submit'),4500);}else buttonState('idle','Submit');
+      if(!local){token='';ready=false;if(widget!==undefined)window.turnstile?.reset(widget);}
+    }
+  });
+  configure();
+})();

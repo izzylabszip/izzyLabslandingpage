@@ -297,52 +297,33 @@ bindDialogClose(projectDialog, "[data-close-project]");
 bindDialogClose(enquiryDialog, "[data-close-enquiry]");
 
 const enquiryForm = document.querySelector("#project-enquiry-form");
-// Let the provider handle submission, recipient activation and any CAPTCHA.
 enquiryForm.method = "post";
-enquiryForm.action = "https://formsubmit.co/hello@izzylabs.ca";
-const enquirySubject = document.createElement("input");
-enquirySubject.type = "hidden";
-enquirySubject.name = "_subject";
-enquirySubject.value = "izzyLabs project enquiry";
-enquiryForm.append(enquirySubject);
-
-enquiryForm.addEventListener("formdata", event => {
-  const source = new URLSearchParams(location.search).get("from");
-  const labels = new Map([
-    ["web-development-sudbury", "Web development in Sudbury"],
-    ["ai-integration-canada", "AI integration in Canada"]
-  ]);
-  if (labels.has(source)) event.formData.set("Service page", labels.get(source));
-});
-
+enquiryForm.action = "/api/enquiry";
 function openEnquiry(service) {
   closeMenu();
   if (projectDialog.open) projectDialog.close();
-  if (service) enquiryForm.elements.service.value = service;
-  const entering = routeId() !== '#contact';
-  navigatePage('#contact');
-  if (entering && !reduceMotion.matches) document.querySelector('.contact-page').animate(
-    [{clipPath:'inset(0 0 0 100%)',transform:'translateX(5%)'}, {clipPath:'inset(0 0 0 0)',transform:'translateX(0)'}],
-    {duration:850,easing:'cubic-bezier(.22,.75,.15,1)'});
+  if (location.pathname.replace(/\/$/,'') !== '/contact') {
+    const target = new URL('/contact', location.origin);
+    if (service && [...enquiryForm.elements.service.options].some(option => option.value === service)) target.searchParams.set('service', service);
+    const from = new URLSearchParams(location.search).get('from');
+    if (['web-development-sudbury','ai-integration-canada','software-development-sudbury'].includes(from)) target.searchParams.set('from',from);
+    location.assign(target.pathname + target.search);
+    return;
+  }
+  if (service && [...enquiryForm.elements.service.options].some(option => option.value === service)) enquiryForm.elements.service.value = service;
   syncScrollLock();
 }
 document.querySelectorAll("[data-open-enquiry]").forEach(button => button.addEventListener("click", () => openEnquiry()));
 document.querySelectorAll("[data-enquire-service]").forEach(button => button.addEventListener("click", () => openEnquiry(button.dataset.enquireService)));
-enquiryForm.querySelectorAll("input, textarea").forEach(input => input.addEventListener("input", () => input.setCustomValidity("")));
-
-enquiryForm.addEventListener("submit", event => {
-  for (const field of ["name", "brief"]) {
-    const input = enquiryForm.elements[field];
-    input.value = input.value.trim();
-    if (!input.reportValidity()) {
-      event.preventDefault();
-      return;
-    }
-  }
-  enquirySubject.value = "izzyLabs project enquiry — " + enquiryForm.elements.service.value;
-  if (!event.defaultPrevented) window.izzyAnalytics?.prepareEnquiryReturn(enquiryForm);
-});
-
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-care-info="careers"]');
+  if (!button) return;
+  event.preventDefault(); event.stopImmediatePropagation(); location.assign('/careers');
+}, true);
+if (location.pathname.replace(/\/$/,'') === '/contact') {
+  const service = new URLSearchParams(location.search).get('service');
+  if (service && [...enquiryForm.elements.service.options].some(option => option.value === service)) enquiryForm.elements.service.value = service;
+}
 const header = document.querySelector("[data-header]");
 const progress = document.querySelector(".page-progress span");
 let scrollFrame;
@@ -370,7 +351,7 @@ function routeView() {
   document.body.classList.remove("care-preview-active","work-preview-all");
   document.querySelectorAll('.care-case').forEach(page => {page.hidden = page !== casePage;});
   const isWork = hash === "#world-originals" || hash === "#world-clients";
-  const infoTitles = {"#contact":"Get in touch","#what-we-do": "What we do", "#about-us": "About us", "#latest-news": "Latest news"};
+  const infoTitles = {"#contact":"Get in touch","#careers":"Careers","#what-we-do": "What we do", "#about-us": "About us", "#latest-news": "Latest news"};
   const infoPage = Object.hasOwn(infoTitles, hash) ? document.querySelector(hash) : null;
   lastContentHash = isWork || infoPage || isCare ? hash : "#top";
   document.body.classList.toggle("work-view", isWork);
@@ -412,7 +393,7 @@ document.querySelector(".wordmark").addEventListener("click", event => {
   closeMenu();
   navigatePage("#top");
 });
-window.addEventListener("hashchange", () => { if (pagePaths[location.hash]) history.replaceState(null,"",pagePaths[location.hash]); routeView(); });
+window.addEventListener("hashchange", () => { if (["#contact","#careers"].includes(location.hash)) {location.replace(pagePaths[location.hash]);return;} if (pagePaths[location.hash]) history.replaceState(null,"",pagePaths[location.hash]); routeView(); });
 routeView();
 
 document.querySelectorAll("[data-home-project]").forEach(button => button.addEventListener("click", event => {

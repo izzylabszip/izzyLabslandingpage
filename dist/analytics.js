@@ -6,7 +6,7 @@
   const choiceKey = 'izzy-analytics-choice-v1';
   const pendingKey = 'izzy-enquiry-return-v1';
   const production = location.origin === 'https://izzylabs.ca';
-  const routes = new Set(['/', '/what-we-do', '/about-us', '/contact', '/work', '/ventures', '/clients',
+  const routes = new Set(['/', '/what-we-do', '/about-us', '/contact', '/careers', '/work', '/ventures', '/clients',
     '/work/glow', '/work/carenearby', '/work/lami-nepal', '/work/amit-blends', '/latest-news',
     '/web-development-sudbury', '/ai-integration-canada', '/software-development-sudbury',
     '/latest-news/build-your-first-app-sudbury', '/latest-news/what-to-automate-first-sudbury',
@@ -140,7 +140,7 @@
       show(choice !== 'allow' && choice !== 'deny');
     });
   }
-  window.izzyAnalytics = Object.freeze({prepareEnquiryReturn});
+  window.izzyAnalytics = Object.freeze({prepareEnquiryReturn, recordConfirmedEnquiry: () => { if (available() && initialized && path() === '/contact') tag('event', 'generate_lead', {page_location:safePage(), page_referrer:safeReferrer()}); }});
   consumeEnquiryReturn();
   makeConsentUI();
   if (optedIn()) start(); else stop();

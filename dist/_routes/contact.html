@@ -76,6 +76,7 @@
 <script defer src="/compact-header.js"></script>
 <link rel="stylesheet" href="/news-editorial.css">
 <script defer src="/news-editorial.js"></script>
+<link rel="stylesheet" href="/contact-careers.css" />
 </head>
   <body class="screen-home menu-dark">
     <a class="skip-link" href="/">Skip to content</a>
@@ -91,7 +92,7 @@
       </button>
       <div class="header-actions">
         <time class="header-location" id="live-clock" aria-label="Current time in New York"><span class="clock-track" aria-hidden="true"><span class="clock-line"></span><span class="clock-line"></span></span></time>
-        <button type="button" class="theme-toggle" aria-label="Use dark menu theme" aria-pressed="false"><span aria-hidden="true">☾</span></button>
+        <button type="button" class="theme-toggle" aria-label="Switch to light mode" aria-pressed="false"><span aria-hidden="true"></span></button>
         <button class="header-contact" type="button" data-open-enquiry aria-label="Get in touch"><span aria-hidden="true">Get in touch</span><b aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></b></button>
       </div>
     </header>
@@ -284,14 +285,17 @@
         </footer>
       </article>
     <section class="info-page contact-page" id="contact" hidden aria-labelledby="contact-title">
- <div class="contact-layout"><div class="contact-intro"><h1 id="contact-title" tabindex="-1">Say hey.</h1><div><p>Have something in mind?</p><p>Tell us what you’re building, where you’re based, and when you’d like to get started.</p><p>A new idea, an existing product, or a question — we’d love to hear it.</p><a href="mailto:hello@izzylabs.ca">hello@izzylabs.ca</a></div></div>        <form id="project-enquiry-form" method="post" action="https://formsubmit.co/hello@izzylabs.ca">
+ <div class="contact-layout"><div class="contact-intro"><h1 id="contact-title" tabindex="-1">Say hey.</h1><div><p>Have something in mind?</p><p>Tell us what you’re building, where you’re based, and when you’d like to get started.</p><p>A new idea, an existing product, or a question — we’d love to hear it.</p><a href="mailto:hello@izzylabs.ca">hello@izzylabs.ca</a></div><a class="career-switch" href="/careers">Looking for a job?</a></div>        <form id="project-enquiry-form" method="post" action="/api/enquiry" data-contact-enhanced>
+          
           <label><span>Your name <small>(required)</small></span><input name="name" type="text" autocomplete="name" maxlength="120" placeholder="Full name" required /></label>
           <label><span>Email address <small>(required)</small></span><input name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@company.com" required /></label>
           <label><span>What do you need? <small>(required)</small></span><select name="service" required><option value="">Choose a starting point</option><option>Product strategy &amp; design</option><option>Website development</option><option>Mobile app development</option><option>AI integration</option><option>AI agents &amp; workflow automation</option><option>Quality assurance &amp; testing</option><option>A complete product</option><option>Not sure yet</option></select></label>
           <label><span>How did you hear of us?</span><input name="referral" type="text" maxlength="200" placeholder="A friend, a project, a search…" /></label>
           <label class="full-field"><span>Tell us about the idea <small>(required)</small></span><textarea name="brief" rows="4" minlength="10" maxlength="6000" placeholder="What are you building, who is it for, and where do you need help?" required></textarea></label>
-          <div class="form-submit full-field"><p id="enquiry-status" role="status" aria-live="polite">Your enquiry goes to the izzyLabs team.</p><button class="round-link light" type="submit"><span data-submit-label>Send enquiry</span><span aria-hidden="true">↗</span></button></div>
-        </form></div><footer class="contact-footer"><a href="/about-us">About izzyLabs</a><a href="/work">Our work</a><a href="/what-we-do">What we do</a><span>Independent thinking. Shared ambition.</span></footer></section>
+          <div class="enquiry-trap" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+          <div class="enquiry-security full-field"><div id="enquiry-challenge"></div></div>
+          <div class="form-submit full-field"><p id="enquiry-status" role="status" aria-live="polite"></p><button class="enquiry-send" type="submit"><span data-submit-label>Submit</span><span class="submit-spinner" aria-hidden="true"></span></button></div>
+        </form></div><footer class="contact-footer" aria-label="Footer"><div class="contact-footer-group"><span aria-disabled="true">LinkedIn</span><span aria-disabled="true">Instagram</span><span aria-disabled="true">X</span><span aria-disabled="true">Medium</span></div><div class="contact-footer-group"><a href="/careers">Careers</a><a href="/contact">Contact</a></div><div class="contact-footer-group"><span aria-disabled="true">Privacy</span><span aria-disabled="true">Accessibility</span></div></footer></section>
     </main>
 
     <dialog class="project-dialog" id="project-detail" aria-labelledby="project-detail-title">
@@ -318,6 +322,7 @@
     <script src="./case-studies.js"></script>
     <script src="./routes.js"></script>
     <script src="./script.js"></script>
+    <script defer src="/contact-enquiry.js"></script>
     <script src="./breadcrumbs.js"></script>
     <script src="./care.js?v=studio6"></script>
     <script type="module" src="./care-journey.js"></script>

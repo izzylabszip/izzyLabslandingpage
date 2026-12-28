@@ -1,0 +1,221 @@
+'use strict';
+
+// Vercel Node function. Configuration is server-only except the separately
+// configured public widget key. No preview bypass and no network retries.
+const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+const BREVO_SEND = 'https://api.brevo.com/v3/smtp/email';
+const RECIPIENT = 'hello@izzylabs.ca';
+const MAX_BODY_BYTES = 32 * 1024;
+const SERVICES = new Set([
+  'Product strategy & design',
+  'Website development',
+  'Mobile app development',
+  'AI integration',
+  'AI agents & workflow automation',
+  'Quality assurance & testing',
+  'A complete product',
+  'Not sure yet'
+]);
+const SOURCES = new Map([
+  ['web-development-sudbury', 'Web development in Sudbury'],
+  ['ai-integration-canada', 'AI integration in Canada'],
+  ['software-development-sudbury', 'Software development in Sudbury']
+]);
+const ALLOWED_FIELDS = new Set(['name', 'email', 'service', 'referral', 'brief', 'website', 'turnstileToken', 'source']);
+const ALLOWED_SENDERS = new Set(['hello@izzylabs.ca', 'hello@news.izzylabs.ca']);
+const LINE_CONTROL = /[\u0000-\u001f\u007f]/u;
+const BODY_CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u;
+
+function parseList(value) {
+  return typeof value === 'string' ? [...new Set(value.split(',').map(v => v.trim()).filter(Boolean))] : [];
+}
+function parseOrigin(value) {
+  try {
+    const u = new URL(value);
+    if (u.origin !== value || u.username || u.password) return null;
+    // Local HTTP is permitted solely when explicitly allowlisted for local dev.
+    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(u.hostname))) return null;
+    return u;
+  } catch { return null; }
+}
+function getConfig(env) {
+  const origins = parseList(env.ENQUIRY_ALLOWED_ORIGINS);
+  const hostnames = parseList(env.TURNSTILE_ALLOWED_HOSTNAMES).map(x => x.toLowerCase());
+  const sender = typeof env.BREVO_SENDER_EMAIL === 'string' ? env.BREVO_SENDER_EMAIL.trim().toLowerCase() : '';
+  const turnstileSecret = env.TURNSTILE_SECRET_KEY;
+  const apiKey = env.BREVO_API_KEY;
+  if (!origins.length || !hostnames.length || !ALLOWED_SENDERS.has(sender) ||
+      typeof turnstileSecret !== 'string' || !turnstileSecret.trim() || LINE_CONTROL.test(turnstileSecret) ||
+      typeof apiKey !== 'string' || !apiKey.trim() || LINE_CONTROL.test(apiKey)) return null;
+  const parsed = origins.map(parseOrigin);
+  if (parsed.some(v => !v) || hostnames.some(h => !/^[a-z\d](?:[a-z\d.-]*[a-z\d])?$/i.test(h) || h.includes('..')) ||
+      parsed.some(u => !hostnames.includes(u.hostname.toLowerCase()))) return null;
+  return { origins: new Set(origins), hostnames: new Set(hostnames), sender, turnstileSecret, apiKey };
+}
+function send(res, status, body) {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.statusCode = status;
+  return res.end(JSON.stringify(body));
+}
+function fail(res, status, code, error) {
+  return send(res, status, { ok: false, error, code });
+}
+function header(req, name) {
+  const value = req.headers?.[name];
+  return typeof value === 'string' ? value : '';
+}
+function validEmail(value) {
+  if (!value || value.length > 254 || LINE_CONTROL.test(value) || /\s/u.test(value)) return false;
+  const at = value.lastIndexOf('@');
+  if (at < 1 || at !== value.indexOf('@')) return false;
+  const local = value.slice(0, at), domain = value.slice(at + 1);
+  if (local.length > 64 || !/^[a-z\d.!#$%&'*+\/=?^_`{|}~-]+$/i.test(local) ||
+      local.startsWith('.') || local.endsWith('.') || local.includes('..')) return false;
+  // Restrict to conventional ASCII domains; internationalized domains can use punycode.
+  const labels = domain.split('.');
+  return labels.length >= 2 && labels.every(s => /^[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?$/i.test(s));
+}
+function bounded(value, min, max, control) {
+  if (typeof value !== 'string' || value.length > max || control.test(value)) return null;
+  const result = value.trim();
+  return result.length >= min ? result : null;
+}
+function validate(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
+      ![Object.prototype, null].includes(Object.getPrototypeOf(payload)) ||
+      Object.keys(payload).some(k => !ALLOWED_FIELDS.has(k))) return null;
+  const name = bounded(payload.name, 1, 120, LINE_CONTROL);
+  const email = bounded(payload.email, 3, 254, LINE_CONTROL);
+  const brief = bounded(payload.brief, 10, 6000, BODY_CONTROL);
+  const referral = bounded(payload.referral ?? '', 0, 200, LINE_CONTROL);
+  const service = bounded(payload.service, 1, 100, LINE_CONTROL);
+  const website = bounded(payload.website ?? '', 0, 300, LINE_CONTROL);
+  const token = bounded(payload.turnstileToken, 1, 2048, LINE_CONTROL);
+  const source = bounded(payload.source ?? '', 0, 80, LINE_CONTROL);
+  if (!name || !email || !validEmail(email) || !brief || referral === null ||
+      !SERVICES.has(service) || website === null || !token || source === null ||
+      (source !== '' && !SOURCES.has(source))) return null;
+  return { name, email, service, referral, brief, website, token, source };
+}
+class BodyError extends Error {
+  constructor(status) { super('Invalid body'); this.status = status; }
+}
+async function readPayload(req) {
+  const sizeHeader = header(req, 'content-length');
+  if (sizeHeader && (!/^\d+$/.test(sizeHeader) || Number(sizeHeader) > MAX_BODY_BYTES)) throw new BodyError(413);
+  let body = req.body;
+  if (body === undefined) {
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of req) {
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      size += buffer.length;
+      if (size > MAX_BODY_BYTES) throw new BodyError(413);
+      chunks.push(buffer);
+    }
+    body = Buffer.concat(chunks);
+  }
+  if (typeof body === 'string' || Buffer.isBuffer(body)) {
+    if (Buffer.byteLength(body) > MAX_BODY_BYTES) throw new BodyError(413);
+    try { return JSON.parse(body.toString()); } catch { throw new BodyError(400); }
+  }
+  // Vercel can present already-parsed JSON via req.body.
+  let serialized;
+  try { serialized = JSON.stringify(body); } catch { throw new BodyError(400); }
+  if (typeof serialized !== 'string') throw new BodyError(400);
+  if (Buffer.byteLength(serialized) > MAX_BODY_BYTES) throw new BodyError(413);
+  return body;
+}
+function createHandler({ env = process.env, fetchImpl = globalThis.fetch } = {}) {
+  return async function enquiry(req, res) {
+    if (req.method !== 'POST') {
+      res.setHeader('Allow', 'POST');
+      return fail(res, 405, 'method', 'Please use the enquiry form to send your message.');
+    }
+    const config = getConfig(env);
+    if (!config || typeof fetchImpl !== 'function') return fail(res, 503, 'unavailable', 'Our enquiry form is temporarily unavailable. Please email hello@izzylabs.ca instead.');
+    const origin = header(req, 'origin');
+    if (!config.origins.has(origin)) return fail(res, 403, 'origin', 'Please submit from the izzyLabs website.');
+    const type = header(req, 'content-type').split(';', 1)[0].trim().toLowerCase();
+    if (type !== 'application/json') return fail(res, 415, 'content_type', 'Please submit from the izzyLabs enquiry form.');
+    let payload;
+    try { payload = await readPayload(req); }
+    catch (err) {
+      if (err.status === 413) return fail(res, 413, 'too_large', 'Your message is too long. Please shorten it and try again.');
+      return fail(res, 400, 'invalid_json', 'We could not read your message. Please try again.');
+    }
+    const fields = validate(payload);
+    if (!fields) return fail(res, 400, 'fields', 'Please check the required fields and try again.');
+    if (fields.website !== '') return fail(res, 400, 'verification', 'We could not verify this submission. Please refresh the page and try again.');
+
+    // One-time Turnstile tokens are verified at the provider; expired or replayed
+    // tokens fail without sending. No in-memory or durable rate-limit claim.
+    try {
+      const verification = await fetchImpl(SITEVERIFY, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ secret: config.turnstileSecret, response: fields.token }),
+        signal: AbortSignal.timeout(7000),
+        redirect: 'error'
+      });
+      if (!verification.ok) return fail(res, 503, 'verification_unavailable', 'Verification is temporarily unavailable. Please try again later.');
+      const verdict = await verification.json();
+      const hostname = typeof verdict?.hostname === 'string' ? verdict.hostname.toLowerCase() : '';
+      // Bind the verified token to the exact request page, not merely some
+      // other site that happens to be in the environment allowlist.
+      if (verdict?.success !== true || verdict.action !== 'enquiry' ||
+          !config.hostnames.has(hostname) || parseOrigin(origin).hostname.toLowerCase() !== hostname) {
+        return fail(res, 400, 'verification', 'Verification expired or was unsuccessful. Please complete verification again.');
+      }
+    } catch {
+      return fail(res, 503, 'verification_unavailable', 'Verification is temporarily unavailable. Please try again later.');
+    }
+
+    const body = [
+      'New izzyLabs project enquiry', '',
+      'Name: ' + fields.name,
+      'Email: ' + fields.email,
+      'Service: ' + fields.service,
+      'Referral: ' + (fields.referral || 'Not supplied'),
+      ...(fields.source ? ['Service page: ' + SOURCES.get(fields.source)] : []),
+      '', 'Project brief:', fields.brief
+    ].join('\n');
+    try {
+      const delivery = await fetchImpl(BREVO_SEND, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'api-key': config.apiKey
+        },
+        body: JSON.stringify({
+          sender: { email: config.sender, name: 'izzyLabs Inc.' },
+          to: [{ email: RECIPIENT, name: 'izzyLabs Inc.' }],
+          replyTo: { email: fields.email },
+          subject: 'izzyLabs project enquiry — ' + fields.service,
+          textContent: body
+        }),
+        signal: AbortSignal.timeout(10000),
+        redirect: 'error'
+      });
+      // Brevo's documented success is HTTP 201; other 2xx statuses are
+      // not treated as success without the documented acceptance response.
+      if (delivery.status !== 201 || !delivery.ok) {
+        return fail(res, 502, 'delivery_unconfirmed', 'We could not confirm your message was accepted. Please contact hello@izzylabs.ca instead.');
+      }
+      const receipt = await delivery.json();
+      if (typeof receipt?.messageId !== 'string' || !receipt.messageId.trim()) {
+        return fail(res, 502, 'delivery_unconfirmed', 'We could not confirm your message was accepted. Please contact hello@izzylabs.ca instead.');
+      }
+    } catch {
+      // Do not automatically retry; an interrupted request may already have
+      // been accepted upstream. Do not log response bodies or visitor data.
+      return fail(res, 502, 'delivery_unconfirmed', 'We could not confirm your message was accepted. Please contact hello@izzylabs.ca instead.');
+    }
+    return send(res, 200, { ok: true });
+  };
+}
+module.exports = createHandler();
+module.exports.createHandler = createHandler;
