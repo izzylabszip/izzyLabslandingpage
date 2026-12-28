@@ -194,3 +194,24 @@ test('invalid verification credentials fail closed before email',async()=>{
   assert.equal(out.status,503);
   assert.equal(out.body.code,'verification_unavailable');
 });
+
+for (const mode of ['unchecked','checked','timeout','rejected','mail-failed','invalid','challenge-failed']) {
+  test('newsletter consent: '+mode,async()=>{
+    const calls=[];
+    const mock=mockProviders({calls,deliveryStatus:mode==='mail-failed'?502:201,check:verdict({success:mode!=='challenge-failed'})});
+    const out=await submit({payload:{...valid(),newsletter:mode==='invalid'?'true':mode!=='unchecked'},fetchImpl:async(url,opts)=>{
+      if(!url.endsWith('/doubleOptinConfirmation')) return mock(url,opts);
+      calls.push({url,opts});
+      if(mode==='timeout')throw Error('offline');
+      return result(mode==='rejected'?400:201,{});
+    }});
+    if(['checked','timeout','rejected'].includes(mode)){
+      assert.equal(calls.length,3);
+      assert.deepEqual(JSON.parse(calls[2].opts.body),{email:valid().email,includeListIds:[3],templateId:4,redirectionUrl:'https://izzylabs.ca/latest-news'});
+      assert.deepEqual(out.body,{ok:true,newsletter:mode==='checked'?'pending':'unconfirmed'});
+    }else{
+      assert.equal(calls.some(c=>c.url.endsWith('doubleOptinConfirmation')),false);
+      assert.equal(out.body.ok,mode==='unchecked');
+    }
+  });
+}

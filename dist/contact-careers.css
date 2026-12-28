@@ -107,8 +107,8 @@ body.info-view:not(.menu-open):has(:is(#contact,#careers):not([hidden])) .header
 #contact .career-switch{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 body.contact-view:not(.menu-open) .site-header{position:fixed!important;top:0!important;transform:none!important;transition:none!important}
 #contact .form-submit{display:grid;grid-template-columns:1fr auto;gap:10px 16px}
-#contact .newsletter-link{font:400 14px/1.4 var(--sans);justify-self:start}
-#contact .newsletter-link:hover{color:var(--cc-accent)}
+
+
 #contact .enquiry-send{grid-column:2;grid-row:1}
 #contact #enquiry-status{grid-column:1/-1;grid-row:2;max-width:none;margin:0}
 #contact #retry-check{font:inherit;background:none;color:inherit;border:0;padding:6px 0;text-decoration:underline}
@@ -132,4 +132,8 @@ body.contact-view:not(.menu-open) .site-header{position:fixed!important;top:0!im
  #contact #project-enquiry-form{row-gap:14px}
  #contact .contact-intro>div{font-size:16px}
 }
-@media(max-width:480px){#contact .newsletter-link{font-size:13px}#contact .form-submit{gap:10px}}
+@media(max-width:480px){#contact .form-submit{gap:10px}}
+
+#contact #project-enquiry-form textarea{resize:none;overflow-y:auto}
+#contact #project-enquiry-form label.optin{display:flex;flex-direction:row;align-items:center;gap:10px;cursor:pointer;font:400 14px/1.4 var(--sans);min-height:40px;width:fit-content}
+#contact #project-enquiry-form .optin input{all:revert;appearance:auto;flex:none;width:16px;height:16px;margin:0;accent-color:currentColor;cursor:pointer}

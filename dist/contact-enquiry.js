@@ -8,7 +8,7 @@
   const retry = document.querySelector('#retry-check');
   retry.onclick = () => {
     retry.hidden = true;
-    message('Checking…');
+    message('Checking…','checking');
     if (widget !== undefined && window.turnstile) window.turnstile.reset(widget);
     else configure();
   };
@@ -23,7 +23,7 @@
   let token = '', widget, ready = false, busy = false, resetTimer;
   function buttonState(state,text){button.dataset.submitState=state;label.textContent=text;label.classList.remove('submit-transition');void label.offsetWidth;label.classList.add('submit-transition');}
   form.addEventListener('input',()=>{if(button.dataset.submitState==='success'){clearTimeout(resetTimer);buttonState('idle','Submit');message('');}});
-  function message(text, state = '') { retry.hidden = !(state==='error' && !ready); status.textContent = text; status.dataset.state = state; }
+  function message(text, state = '') { retry.hidden = !((state==='error'||state==='security') && !ready); status.textContent = text; status.dataset.state = state; }
   const local = ['localhost','127.0.0.1'].includes(location.hostname);
   async function configure() {
     try {
@@ -39,11 +39,11 @@
       script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;
       script.onload = () => {
         try { widget=window.turnstile.render(challenge,{sitekey:config.siteKey,'response-field':false,action:'enquiry',theme:document.body.classList.contains('care-light')?'light':'dark',appearance:'interaction-only',size:challenge.clientWidth < 300 ? 'compact' : 'flexible',
-          callback:value=>{token=value;ready=true;retry.hidden=true;if(button.dataset.submitState!=='success' && status.dataset.state!=='error')message('');},
-          'expired-callback':()=>{token='';ready=false;message('Please complete the security check again.','error');},
-          'error-callback':()=>{token='';ready=false;message('Security check unavailable. Please try again or email us directly.','error');}}); } catch { message('Security check unavailable. Please email us directly.','error'); }
+          callback:value=>{token=value;ready=true;retry.hidden=true;if(button.dataset.submitState!=='success' && ['checking','security'].includes(status.dataset.state))message('');},
+          'refresh-expired':'auto','expired-callback':()=>{token='';ready=false;},
+          'error-callback':()=>{token='';ready=false;message('Security check unavailable. Please try again or email us directly.','security');}}); } catch { message('Security check unavailable. Please email us directly.','security'); }
       };
-      script.onerror=()=>message('Security check unavailable. Please email us directly.','error');
+      script.onerror=()=>message('Security check unavailable. Please email us directly.','security');
       document.head.append(script);
     } catch { message('The enquiry form is not available right now. Please email hello@izzylabs.ca.','error'); }
   }
@@ -52,22 +52,23 @@
     if (busy) return;
     for(const name of ['name','brief','email']) form.elements[name].value=form.elements[name].value.trim();
     if (!form.reportValidity()) return;
-    if (!ready || !token) { message('Please complete the security check before sending.','error'); return; }
+    if (!ready || !token) { message('Please complete the security check before sending.','security'); return; }
     const fields = new FormData(form);
     const data=Object.fromEntries(['name','email','service','referral','brief','website'].map(name=>[name, String(fields.get(name) ?? '')]));
     data.turnstileToken=token;
+    if(fields.has('newsletter')) data.newsletter=true;
     const from=new URLSearchParams(location.search).get('from');
     if(['web-development-sudbury','ai-integration-canada','software-development-sudbury'].includes(from))data.source=from;
     clearTimeout(resetTimer);busy=true;button.disabled=true;form.setAttribute('aria-busy','true');buttonState('sending','Sending');message('');
     const started=Date.now();let accepted=false;
     try {
-      const response=await fetch('/api/enquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(20000)});
+      const response=await fetch('/api/enquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(26000)});
       if (response.status === 429) { message('Too many attempts. Please wait a minute and try again.','error'); return; }
       const result=await response.json();
       await new Promise(resolve=>setTimeout(resolve,Math.max(0,(local?1600:650)-(Date.now()-started))));
       if(!response.ok||result.ok!==true){if(result.code?.startsWith('verification')) ready=false;message(result.error||'We could not send your message. Please try again.','error');return;}
       form.reset();accepted=true;buttonState('success','Message received');
-      message(local?'Preview complete — no email sent.':'Message received.','success');
+      message(local?'Preview complete — no email sent.':result.newsletter==='pending'?'Message received. Check your inbox to confirm your subscription.':result.newsletter==='unconfirmed'?'Message received. Newsletter signup was not confirmed. You can sign up on Latest News.':'Message received.','success');
       if (!local) window.izzyAnalytics?.recordConfirmedEnquiry();
     }catch{message('We could not confirm delivery. Your details are preserved. Please email us directly before retrying.','error');}
     finally{

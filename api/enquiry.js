@@ -21,7 +21,7 @@ const SOURCES = new Map([
   ['ai-integration-canada', 'AI integration in Canada'],
   ['software-development-sudbury', 'Software development in Sudbury']
 ]);
-const ALLOWED_FIELDS = new Set(['name', 'email', 'service', 'referral', 'brief', 'website', 'turnstileToken', 'source']);
+const ALLOWED_FIELDS = new Set(['name', 'email', 'service', 'referral', 'brief', 'website', 'turnstileToken', 'source', 'newsletter']);
 const ALLOWED_SENDERS = new Set(['hello@izzylabs.ca', 'hello@news.izzylabs.ca']);
 const LINE_CONTROL = /[\u0000-\u001f\u007f]/u;
 const BODY_CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u;
@@ -86,6 +86,7 @@ function validate(payload) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
       ![Object.prototype, null].includes(Object.getPrototypeOf(payload)) ||
       Object.keys(payload).some(k => !ALLOWED_FIELDS.has(k))) return null;
+  if (payload.newsletter !== undefined && typeof payload.newsletter !== "boolean") return null;
   const name = bounded(payload.name, 1, 120, LINE_CONTROL);
   const email = bounded(payload.email, 3, 254, LINE_CONTROL);
   const brief = bounded(payload.brief, 10, 6000, BODY_CONTROL);
@@ -195,6 +196,7 @@ function createHandler({ env = process.env, fetchImpl = globalThis.fetch } = {})
       'Service: ' + fields.service,
       'Referral: ' + (fields.referral || 'Not supplied'),
       ...(fields.source ? ['Service page: ' + SOURCES.get(fields.source)] : []),
+      ...(payload.newsletter === true ? ['Newsletter opt-in requested on /contact at ' + new Date().toISOString()] : []),
       '', 'Project brief:', fields.brief
     ].join('\n');
     try {
@@ -229,6 +231,21 @@ function createHandler({ env = process.env, fetchImpl = globalThis.fetch } = {})
       // Do not automatically retry; an interrupted request may already have
       // been accepted upstream. Do not log response bodies or visitor data.
       return fail(res, 502, 'delivery_unconfirmed', 'We could not confirm your message was accepted. Please contact hello@izzylabs.ca instead.');
+    }
+    // Never retry or reverse a successful enquiry for an optional signup.
+    if (payload.newsletter === true) {
+      let newsletter = 'unconfirmed';
+      try {
+        const doi = await fetchImpl('https://api.brevo.com/v3/contacts/doubleOptinConfirmation', {
+          method:'POST', redirect:'error', signal:AbortSignal.timeout(4000),
+          headers:{'Content-Type':'application/json','api-key':config.apiKey},
+          body:JSON.stringify({email:fields.email,includeListIds:[3],templateId:4,
+            redirectionUrl:'https://izzylabs.ca/latest-news'})
+        });
+        if (doi.status === 201) newsletter = 'pending';
+        else console.warn('newsletter_confirmation',doi.status);
+      } catch { console.warn('newsletter_confirmation','unavailable'); }
+      return send(res,200,{ok:true,newsletter});
     }
     return send(res, 200, { ok: true });
   };
