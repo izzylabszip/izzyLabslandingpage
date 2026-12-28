@@ -19,14 +19,14 @@
         challenge.textContent='Local preview · submissions are simulated, no email is sent.';
         return;
       }
-      if (!res.ok || !config.siteKey) throw new Error();
+      if (!res.ok || typeof config.siteKey !== "string" || !/^[A-Za-z0-9_-]{10,100}$/.test(config.siteKey)) throw new Error();
       const script = document.createElement('script');
       script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;
       script.onload = () => {
-        widget=window.turnstile.render(challenge,{sitekey:config.siteKey,action:'enquiry',theme:'auto',size:challenge.clientWidth < 300 ? 'compact' : 'flexible',
+        try { widget=window.turnstile.render(challenge,{sitekey:config.siteKey,'response-field':false,action:'enquiry',theme:'auto',size:challenge.clientWidth < 300 ? 'compact' : 'flexible',
           callback:value=>{token=value;ready=true;if(button.dataset.submitState!=='success')message('');},
           'expired-callback':()=>{token='';ready=false;message('Please complete the security check again.','error');},
-          'error-callback':()=>{token='';ready=false;message('Security check unavailable. Please try again or email us directly.','error');}});
+          'error-callback':()=>{token='';ready=false;message('Security check unavailable. Please try again or email us directly.','error');}}); } catch { message('Security check unavailable. Please email us directly.','error'); }
       };
       script.onerror=()=>message('Security check unavailable. Please email us directly.','error');
       document.head.append(script);
@@ -38,7 +38,8 @@
     for(const name of ['name','brief','email']) form.elements[name].value=form.elements[name].value.trim();
     if (!form.reportValidity()) return;
     if (!ready || !token) { message('Please complete the security check before sending.','error'); return; }
-    const data=Object.fromEntries(new FormData(form));
+    const fields = new FormData(form);
+    const data=Object.fromEntries(['name','email','service','referral','brief','website'].map(name=>[name, String(fields.get(name) ?? '')]));
     data.turnstileToken=token;
     const from=new URLSearchParams(location.search).get('from');
     if(['web-development-sudbury','ai-integration-canada','software-development-sudbury'].includes(from))data.source=from;
@@ -46,6 +47,7 @@
     const started=Date.now();let accepted=false;
     try {
       const response=await fetch('/api/enquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(20000)});
+      if (response.status === 429) { message('Too many attempts. Please wait a minute and try again.','error'); return; }
       const result=await response.json();
       await new Promise(resolve=>setTimeout(resolve,Math.max(0,(local?1600:650)-(Date.now()-started))));
       if(!response.ok||result.ok!==true){message(result.error||'We could not send your message. Please try again.','error');return;}
