@@ -9,7 +9,6 @@
 #izzy-analytics-consent button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 #izzy-analytics-consent a {color:inherit;text-decoration:underline;text-underline-offset:3px}
 #izzy-analytics-consent button:hover {background:#383838}
-#izzy-analytics-consent canvas {max-width:none;max-height:none}
 .care-footer-bottom nav a.izzy-policy-link {position:relative;padding:3px 0;font-size:13px;color:#ccc;text-decoration:none}
 .care-footer-bottom nav a.izzy-policy-link:hover {text-decoration:underline;text-underline-offset:4px}
 footer .shell .izzy-policy-link {margin-left:1em}
