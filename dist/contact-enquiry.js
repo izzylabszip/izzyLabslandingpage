@@ -68,7 +68,7 @@
       await new Promise(resolve=>setTimeout(resolve,Math.max(0,(local?1600:650)-(Date.now()-started))));
       if(!response.ok||result.ok!==true){if(result.code?.startsWith('verification')) ready=false;message(result.error||'We could not send your message. Please try again.','error');return;}
       form.reset();accepted=true;buttonState('success','Message received');
-      message(local?'Preview complete — no email sent.':result.newsletter==='pending'?'Message received. Check your inbox to confirm your subscription.':result.newsletter==='unconfirmed'?'Message received. Newsletter signup was not confirmed. You can sign up on Latest News.':'Message received.','success');
+      message(local?'Preview complete — no email sent.':result.newsletter==='subscribed'?'Message received. You are also subscribed to our newsletter.':result.newsletter==='pending'?'Message received. Check your inbox to confirm your subscription.':result.newsletter==='unconfirmed'?'Message received. Newsletter signup was not confirmed. You can sign up on Latest News.':'Message received.','success');
       if (!local) window.izzyAnalytics?.recordConfirmedEnquiry();
     }catch{message('We could not confirm delivery. Your details are preserved. Please email us directly before retrying.','error');}
     finally{

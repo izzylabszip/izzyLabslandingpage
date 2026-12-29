@@ -4,6 +4,8 @@
 // configured public widget key. No preview bypass and no email delivery retries.
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 const BREVO_SEND = 'https://api.brevo.com/v3/smtp/email';
+const BREVO_CONTACTS = 'https://api.brevo.com/v3/contacts';
+const NEWSLETTER_LIST = 3;
 const RECIPIENT = 'hello@izzylabs.ca';
 const MAX_BODY_BYTES = 32 * 1024;
 const SERVICES = new Set([
@@ -129,6 +131,48 @@ async function readPayload(req) {
   if (Buffer.byteLength(serialized) > MAX_BODY_BYTES) throw new BodyError(413);
   return body;
 }
+// Explicit contact-form consent only. Do not alter existing blocklist state,
+// overwrite contacts, or re-add a contact with a recorded list opt-out.
+async function subscribeNewsletter(fetchImpl, key, email) {
+  const signal = AbortSignal.timeout(4000);
+  const headers = {'Content-Type':'application/json','Accept':'application/json','api-key':key};
+  const request = (url, method, body) => fetchImpl(url, {
+    method, headers, signal, redirect:'error', ...(body === undefined ? {} : {body:JSON.stringify(body)})
+  });
+  const contactUrl = BREVO_CONTACTS + '/' + encodeURIComponent(email) + '?identifierType=email_id';
+  async function existingContact(response) {
+    if (!response.ok || response.status !== 200) return 'unconfirmed';
+    const contact = await response.json();
+    if (contact?.emailBlacklisted !== false || !Array.isArray(contact.listIds) ||
+        (contact.listUnsubscribed !== undefined && !Array.isArray(contact.listUnsubscribed)) ||
+        contact.listUnsubscribed?.includes(NEWSLETTER_LIST)) return 'unconfirmed';
+    if (contact.listIds.includes(NEWSLETTER_LIST)) return 'subscribed';
+    const added = await request(BREVO_CONTACTS + '/lists/' + NEWSLETTER_LIST + '/contacts/add', 'POST', {emails:[email]});
+    if (added.status !== 201 || !added.ok) return 'unconfirmed';
+    const receipt = await added.json();
+    const matches = value => typeof value === 'string' && value.toLowerCase() === email.toLowerCase();
+    // Brevo's list-add response may expose results directly or under contacts.
+    const results = [receipt, receipt?.contacts].filter(Boolean);
+    const succeeded = results.some(r => Array.isArray(r.success) && r.success.some(matches));
+    const failed = results.some(r => (r.failure !== undefined &&
+      (!Array.isArray(r.failure) || r.failure.some(matches))));
+    return succeeded && !failed ? 'subscribed' : 'unconfirmed';
+  }
+  const contact = await request(contactUrl, 'GET');
+  if (contact.status !== 404) return existingContact(contact);
+  const missing = await contact.json();
+  if (missing?.code !== 'document_not_found') return 'unconfirmed';
+  const created = await request(BREVO_CONTACTS, 'POST', {email,listIds:[NEWSLETTER_LIST],updateEnabled:false});
+  if (created.status === 201 && created.ok) {
+    const receipt = await created.json();
+    return Number.isSafeInteger(receipt?.id) && receipt.id > 0 ? 'subscribed' : 'unconfirmed';
+  }
+  // A simultaneous creation can race the lookup. Recheck once rather than
+  // overwriting any contact or its preferences.
+  if (created.status === 400 && (await created.json())?.code === 'duplicate_parameter')
+    return existingContact(await request(contactUrl, 'GET'));
+  return 'unconfirmed';
+}
 function createHandler({ env = process.env, fetchImpl = globalThis.fetch } = {}) {
   return async function enquiry(req, res) {
     if (req.method !== 'POST') {
@@ -196,7 +240,7 @@ function createHandler({ env = process.env, fetchImpl = globalThis.fetch } = {})
       'Service: ' + fields.service,
       'Referral: ' + (fields.referral || 'Not supplied'),
       ...(fields.source ? ['Service page: ' + SOURCES.get(fields.source)] : []),
-      ...(payload.newsletter === true ? ['Newsletter opt-in requested on /contact at ' + new Date().toISOString()] : []),
+      ...(payload.newsletter === true ? ['Newsletter consent: Sign up for our newsletter — checked on /contact (single opt-in) at ' + new Date().toISOString()] : []),
       '', 'Project brief:', fields.brief
     ].join('\n');
     try {
@@ -238,23 +282,14 @@ function createHandler({ env = process.env, fetchImpl = globalThis.fetch } = {})
       // A missing or misconfigured newsletter key must not disrupt enquiries.
       const newsletterKey = typeof env.BREVO_NEWSLETTER_API_KEY === 'string' ? env.BREVO_NEWSLETTER_API_KEY.trim() : '';
       if (!newsletterKey || LINE_CONTROL.test(newsletterKey) || newsletterKey === config.apiKey) {
-        console.warn('newsletter_confirmation', 'newsletter-key-unavailable');
+        console.warn('newsletter_subscription', 'newsletter-key-unavailable');
         return send(res,200,{ok:true,newsletter:'unconfirmed'});
       }
       let newsletter = 'unconfirmed';
       try {
-        const doi = await fetchImpl('https://api.brevo.com/v3/contacts/doubleOptinConfirmation', {
-          method:'POST', redirect:'error', signal:AbortSignal.timeout(4000),
-          headers:{'Content-Type':'application/json','api-key':newsletterKey},
-          body:JSON.stringify({email:fields.email,includeListIds:[3],templateId:4,
-            redirectionUrl:'https://izzylabs.ca/latest-news'})
-        });
-        if (doi.status === 201 && doi.ok) {
-          newsletter = 'pending';
-          console.info('newsletter_confirmation', 'accepted');
-        }
-        else console.warn('newsletter_confirmation',doi.status);
-      } catch { console.warn('newsletter_confirmation','unavailable'); }
+        newsletter = await subscribeNewsletter(fetchImpl, newsletterKey, fields.email);
+        console.info('newsletter_subscription', newsletter);
+      } catch { console.warn('newsletter_subscription','unavailable'); }
       return send(res,200,{ok:true,newsletter});
     }
     return send(res, 200, { ok: true });
