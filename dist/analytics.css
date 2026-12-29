@@ -6,5 +6,11 @@
 #izzy-analytics-consent .izzy-privacy-actions{display:flex;flex-wrap:wrap;gap:8px}
 #izzy-analytics-consent button{border:1px solid #747474;border-radius:22px;font:500 12px/1.3 system-ui,sans-serif;color:#f5f4f0;background:#252525;min-height:44px;cursor:pointer;padding:10px 13px}
 #izzy-analytics-consent .izzy-privacy-actions button{flex:1 1 120px}
-#izzy-analytics-consent .izzy-privacy-toggle{opacity:.92;background:#151515}
 #izzy-analytics-consent button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#izzy-analytics-consent a {color:inherit;text-decoration:underline;text-underline-offset:3px}
+#izzy-analytics-consent button:hover {background:#383838}
+#izzy-analytics-consent canvas {max-width:none;max-height:none}
+.care-footer-bottom nav a.izzy-policy-link {position:relative;padding:3px 0;font-size:13px;color:#ccc;text-decoration:none}
+.care-footer-bottom nav a.izzy-policy-link:hover {text-decoration:underline;text-underline-offset:4px}
+footer .shell .izzy-policy-link {margin-left:1em}
+.menu-projects a.izzy-policy-link {font-size:13px}

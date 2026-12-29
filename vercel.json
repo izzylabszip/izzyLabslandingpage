@@ -6,6 +6,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/privacy-policy",
+      "destination": "/_routes/privacy-policy.html"
+    },
+    {
       "source": "/work/glow",
       "destination": "/_routes/work-glow.html"
     },
