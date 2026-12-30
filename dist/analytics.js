@@ -122,7 +122,7 @@
     document.querySelectorAll('[data-care-info="privacy"],footer [aria-disabled="true"],footer [data-privacy-link]').forEach(item => {
       if (item.textContent.trim() === 'Privacy') item.replaceWith(link());
     });
-    document.querySelectorAll('footer > .shell,.menu-projects,.contact-footer:not(:has(.contact-footer-group))').forEach(group => {
+    document.querySelectorAll('footer > .shell,.contact-footer:not(:has(.contact-footer-group))').forEach(group => {
       if (!group.querySelector('a[href="/privacy-policy"]')) group.append(link());
     });
   }
