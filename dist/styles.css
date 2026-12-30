@@ -360,7 +360,7 @@ dialog[open] { animation: dialog-in .3s ease-out; }
 .infinity-mark { position: relative; width: min(calc(96cqw / .88), calc(96cqh / .73)); aspect-ratio: 1620 / 971; transform-origin: 50% 50%; rotate: 32deg; scale: -1 1; mix-blend-mode: screen; mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent), linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent); mask-composite: intersect; }
 .infinity-image { display: block; width: 100%; height: auto; max-width: none; object-fit: contain; }
 /* Move reflected light across the original chrome; never move or warp the mark. */
-.infinity-mark::after {
+.infinity-mark.legacy-shine::after {
   content: "";
   position: absolute;
   inset: 0;

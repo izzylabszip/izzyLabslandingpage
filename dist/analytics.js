@@ -4,6 +4,7 @@
   if (window.izzyAnalytics) return;
   const id = 'G-2195VTXNBD';
   const choiceKey = 'izzy-analytics-choice-v1';
+  const perfKey = 'izzy-performance-allowed-v1';
   const pendingKey = 'izzy-enquiry-return-v1';
   const production = location.origin === 'https://izzylabs.ca';
   const routes = new Set(['/', '/privacy-policy', '/what-we-do', '/about-us', '/contact', '/careers', '/work', '/ventures', '/clients',
@@ -74,6 +75,7 @@
     });
   }
   function stop() {
+    vitalsActive=false;
     window['ga-disable-' + id] = true;
     previousPage = null;
     leadReturn = false;
@@ -155,7 +157,7 @@
       if(status) status.textContent = (optedIn()?'Analytics allowed':known?'Analytics rejected':'Analytics off. No choice saved') + ".";
       root.replaceChildren();
       if(known&&!force) return;
-      root.innerHTML = '<section class="izzy-privacy-panel" aria-label="Analytics privacy choices"><h2>Privacy choices</h2><p>May we use Google Analytics cookies to measure visits and successful enquiries? We don’t send your form details to Google Analytics. You can change your choice in our <a href="/privacy-policy">Privacy Policy</a>.</p><div class="izzy-privacy-actions"><button type="button" data-choice="deny">Reject</button><button type="button" data-choice="allow">Allow</button></div></section>';
+      root.innerHTML = '<section class="izzy-privacy-panel" aria-label="Analytics privacy choices"><h2>Privacy choices</h2><p>May we use Google Analytics cookies to measure visits, page speed, responsiveness and successful enquiries? We don’t send your form details to Google Analytics. You can change your choice in our <a href="/privacy-policy">Privacy Policy</a>.</p><div class="izzy-privacy-actions"><button type="button" data-choice="deny">Reject</button><button type="button" data-choice="allow">Allow</button></div></section>';
       if(force) root.querySelector('button').focus({preventScroll:true});
     }
     manage?.addEventListener('click',()=>render(true));
@@ -165,6 +167,8 @@
       choice=button.dataset.choice;
       const saved=put('localStorage',choiceKey,choice);
       if(!saved) remove('localStorage',choiceKey);
+      if(saved && optedIn()) put('localStorage',perfKey,'yes');
+      else remove('localStorage',perfKey);
       if(optedIn())start();else stop();
       const panel=button.closest('section');
       if(status) status.textContent=(optedIn()?'Analytics allowed.':'Analytics rejected.')+(saved?'':' This choice applies to this page only.');
@@ -183,6 +187,40 @@
     render();
   }
   window.izzyAnalytics = Object.freeze({prepareEnquiryReturn, recordConfirmedEnquiry: () => { if (available() && initialized && path() === '/contact') tag('event', 'generate_lead', {page_location:safePage(), page_referrer:safeReferrer()}); }});
+  // Only collect full page lifecycles that began with a saved analytics opt-in.
+  // Buffered browser entries can otherwise include interactions before consent.
+  const mayMeasure = () => available() && get('localStorage',choiceKey)==='allow' && get('localStorage',perfKey)==='yes';
+  let vitalsActive = mayMeasure();
+  if (vitalsActive) {
+    const landing = safePage();
+    const timeline = [[0,landing]];
+    document.addEventListener('contentroutechange', () => {
+      if (vitalsActive) timeline.push([performance.now(),safePage()]);
+    });
+    import('/vendor/vitals.js').then(({onINP,onCLS,onLCP}) => {
+      if (!vitalsActive || !available()) return;
+      const report = metric => {
+        if (!vitalsActive || !mayMeasure()) return;
+        const {name,value,rating,id,entries,attribution}=metric;
+        const time = attribution?.interactionTime ?? entries.at(-1)?.startTime ?? 0;
+        const page = name==='LCP' ? landing : timeline.slice().reverse().find(row=>row[0]<=time)?.[1];
+        if (!page || !Number.isFinite(value)) return;
+        const params = {page_location:page,page_referrer:safeReferrer(),
+          metric_name:name, metric_id:id, metric_rating:rating, metric_value:value,
+          metric_route:new URL(page).pathname, landing_route:new URL(landing).pathname,
+          navigation_type:metric.navigationType};
+        if(name==='INP') {
+          for (const key of ['inputDelay','processingDuration','presentationDelay']) {
+            if(Number.isFinite(attribution?.[key])) params[key]=Math.round(attribution[key]);
+          }
+        }
+        tag('event','web_vital',params);
+      };
+      onINP(report,{generateTarget:()=>''});
+      onLCP(report,{generateTarget:()=>''});
+      onCLS(report,{generateTarget:()=>''});
+    }).catch(()=>{}); // Metrics must never interrupt navigation or enquiries.
+  }
   consumeEnquiryReturn();
   makeConsentUI();
   if (optedIn()) start(); else stop();

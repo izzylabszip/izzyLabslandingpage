@@ -338,17 +338,17 @@ let freezeReflection=null,cancelFrozenReflection=null;
 if(reflectionMark && !reduceMotion.matches){
  const base=reflectionMark.querySelector(".infinity-image");
  if(!base.srcset){
-  base.sizes="(max-width: 700px) 110vw, 100vw";
-  base.srcset="/assets/infinity-810.webp 810w, /assets/infinity-1620.webp 1620w";
+  base.sizes="(max-width: 700px) 106vw, min(110vw, 132vh)";
+  base.srcset="/assets/infinity-560.webp 560w, /assets/infinity-810.webp 810w, /assets/infinity-1080.webp 1080w, /assets/infinity-1620.webp 1620w";
  }
  const layer=document.createElement("span"); layer.className="infinity-reflection";layer.setAttribute("aria-hidden","true");
  const reflection=new Image();reflection.alt="";reflection.width=1620;reflection.height=971;reflection.decoding="async";
- reflection.srcset="/assets/infinity-reflection-810.webp 810w, /assets/infinity-reflection-1620.webp 1620w";
- reflection.sizes="(max-width: 700px) 110vw, 100vw";reflection.src="/assets/infinity-reflection-1620.webp";
+ reflection.fetchPriority="low";reflection.sizes="(max-width: 700px) 106vw, min(110vw, 132vh)";reflection.srcset="/assets/infinity-reflection-560.webp 560w, /assets/infinity-reflection-810.webp 810w, /assets/infinity-reflection-1080.webp 1080w, /assets/infinity-reflection-1620.webp 1620w";
+ reflection.src="/assets/infinity-reflection-1620.webp";
  layer.append(reflection);reflectionMark.append(layer);
  Promise.all([base.decode(),reflection.decode()]).then(()=>{
   // Only remove the legacy mask if the responsive, silhouette-baked WebP is loaded.
-  if(!/\/infinity-(810|1620)\.webp(?:\?|$)/.test(base.currentSrc)){layer.remove();return;}
+  if(!/\/infinity-(560|810|1080|1620)\.webp(?:\?|$)/.test(base.currentSrc)){reflectionMark.classList.add("legacy-shine");layer.remove();return;}
   const old=reflectionMark.getAnimations({subtree:true}).find(a=>a.animationName==="chrome-reflection");
   if(old&&typeof old.currentTime==="number")layer.style.setProperty("--reflection-phase",(-old.currentTime/1000)+"s");
   reflectionMark.setAttribute("data-reflection-ready","");
@@ -384,7 +384,7 @@ if(reflectionMark && !reduceMotion.matches){
     initializedSrc=src;worker.postMessage({type:"init",base:images[0],reflection:images[1]},images);
    }catch{ready=false;}
   };
-  initializeWorker();
+  if(window.requestIdleCallback) requestIdleCallback(initializeWorker,{timeout:1200});else setTimeout(initializeWorker,100);
   base.addEventListener("load",initializeWorker);reflection.addEventListener("load",initializeWorker);
   freezeReflection=()=>{
    if(reduceMotion.matches)return;
@@ -395,7 +395,7 @@ if(reflectionMark && !reduceMotion.matches){
   };
   cancelFrozenReflection=()=>{request++;pendingPhase=null;};
   if(reflectionMark.hasAttribute("data-navigation-input"))freezeReflection();
- }).catch(()=>layer.remove());
+ }).catch(()=>{reflectionMark.classList.add("legacy-shine");layer.remove();});
 }
 function pauseReflectionForInput(){
  if(!reflectionMark)return;
