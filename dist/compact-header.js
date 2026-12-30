@@ -12,6 +12,13 @@
   const t=Math.max(0,Math.min(1,scrollY/Math.max(1,Math.min(320,document.documentElement.scrollHeight-innerHeight))));
   const p=reduced.matches?Number(t>.5):t;
   bar.style.setProperty('--shrink',p.toFixed(4));
+  if(innerWidth>=781&&bar.classList.contains('site-header')){
+   const offset=Math.max(12,(innerWidth-645)/2)*p,scale=(innerWidth-2*offset)/innerWidth;
+   bar.style.setProperty('--rail-offset',offset+'px');
+   bar.style.setProperty('--rail-scale',scale.toFixed(5));
+   bar.style.setProperty('--rail-y',(12*p)+'px');
+   bar.style.setProperty('--rail-rx',(27*p/scale)+'px');
+  }
   bar.toggleAttribute('data-compact',p>0);
  };
  let smooth;
@@ -24,11 +31,25 @@
     virtualScroll:()=>!overlay()});
   }
  };
- const sync=()=>{smooth?.resize();smooth?.scrollTo(window.scrollY,{immediate:true,force:true});paint();};
- addEventListener('scroll',paint,{passive:true});
+ let paintFrame=0,syncFrame=0;
+ const queuePaint=()=>{if(!paintFrame)paintFrame=requestAnimationFrame(()=>{paintFrame=0;paint();});};
+ const sync=()=>{if(!syncFrame)syncFrame=requestAnimationFrame(()=>{syncFrame=0;smooth?.resize();smooth?.scrollTo(window.scrollY,{immediate:true,force:true});queuePaint();});};
+ window.izzyResetRouteScroll=()=>{
+  if(syncFrame){cancelAnimationFrame(syncFrame);syncFrame=0;}
+  if(smooth)smooth.scrollTo(0,{immediate:true,force:true});
+  else if(scrollY)window.scrollTo({left:0,top:0,behavior:'instant'});
+  bar.removeAttribute('data-compact');bar.style.setProperty('--shrink','0');
+ };
+ let hadOverlay=overlay();
+ new MutationObserver(()=>{
+  const active=overlay();
+  if(active&&!hadOverlay)smooth?.scrollTo(window.scrollY,{immediate:true,force:true});
+  hadOverlay=active;
+ }).observe(document.body,{attributes:true,attributeFilter:["class"]});
+ addEventListener('scroll',queuePaint,{passive:true});
  addEventListener('pageshow',sync);
  addEventListener('resize',sync,{passive:true});
- document.addEventListener('contentroutechange',()=>{sync();requestAnimationFrame(sync);});
+ document.addEventListener('contentroutechange',sync);
  document.addEventListener('izzylabs:layoutchange',sync);
  reduced.addEventListener('change',()=>{setMotion();sync();});
  // Native browser scrolling in dialogs, menus, horizontal scrollers and touch.

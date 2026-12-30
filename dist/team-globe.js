@@ -18,7 +18,10 @@ const formats = regions.map(([,timeZone]) =>
   new Intl.DateTimeFormat('en-US', { timeZone, hour:'numeric', minute:'2-digit' }));
 let index = 0, longitude = regions[0][4], latitude = regions[0][5], frame;
 const radians = Math.PI / 180;
+let visible=false,drawFrame=0,lastLight=document.body.classList.contains('care-light');
+function queueDraw(){if(visible&&!drawFrame)drawFrame=requestAnimationFrame(()=>{drawFrame=0;draw();});}
 function draw() {
+  if(!visible||document.hidden||document.body.classList.contains("menu-open"))return;
   const width = canvas.clientWidth;
   if (!width) return;
   const ctx = canvas.getContext('2d');
@@ -87,7 +90,12 @@ regions.forEach(([name],i)=>{
   picker.append(button);
 });
 select(0,false);
-new ResizeObserver(draw).observe(atlas);
-new MutationObserver(draw).observe(document.body,{attributes:true,attributeFilter:['class']});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateClock();});
-setInterval(()=>{if(canvas.clientWidth&&!document.hidden)updateClock();},1000);
+new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)queueDraw();}).observe(canvas);
+new ResizeObserver(queueDraw).observe(atlas);
+let menuWasOpen=document.body.classList.contains('menu-open');
+new MutationObserver(()=>{
+ const light=document.body.classList.contains('care-light'),menu=document.body.classList.contains('menu-open');
+ if(light!==lastLight||menuWasOpen!==menu){lastLight=light;menuWasOpen=menu;queueDraw();}
+}).observe(document.body,{attributes:true,attributeFilter:['class']});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateClock();queueDraw();}});
+setInterval(()=>{if(visible&&!document.hidden)updateClock();},1000);

@@ -1,10 +1,11 @@
 "use strict";
 const pagePaths = {"#top": "/", "#work-glow": "/work/glow", "#work-carenearby": "/work/carenearby", "#work-lami": "/work/lami-nepal", "#work-amit": "/work/amit-blends", "#all-work": "/work", "#what-we-do": "/what-we-do", "#about-us": "/about-us", "#latest-news": "/latest-news", "#contact": "/contact", "#careers": "/careers", "#world-originals": "/ventures", "#world-clients": "/clients"};
+history.scrollRestoration = "manual";
 function routeId() { return Object.keys(pagePaths).find(id => pagePaths[id] === (location.pathname.replace(/\/$/, '') || '/')) || '#top'; }
 function pagePath(id) { return pagePaths[id] || id; }
 function navigatePage(id) {
  const path = pagePath(id);
- if (path === '/work/amit-blends' || (['/contact','/careers'].includes(path) && location.pathname !== path) || (['/contact','/careers'].includes(location.pathname) && location.pathname !== path)) { location.assign(path); return; }
+ if (path === '/work/amit-blends' || (['/contact','/careers'].includes(path) && location.pathname !== path) || (['/contact','/careers'].includes(location.pathname) && location.pathname !== path)) { if (typeof closeMenu === 'function') closeMenu(false,true); location.assign(path); return; }
  if (location.pathname !== path || location.hash) history.pushState(null, '', path);
  routeView();
 }

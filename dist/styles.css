@@ -766,3 +766,60 @@ body:not(.menu-dark) .mobile-menu > #cosmos { opacity: 0; }
   border:1px solid currentColor; background:linear-gradient(90deg,currentColor 50%,transparent 50%);
 }
 .header-actions .theme-toggle[aria-pressed="true"] span::before { transform:rotate(180deg); }
+
+/* Dismiss old route overlays immediately; preserve ordinary menu/hover motion. */
+.mobile-menu[data-route-dismissed][aria-hidden="true"] {
+ visibility:hidden!important;opacity:0!important;pointer-events:none!important;transition:none!important;
+}
+/* Pause the original reflection only while its artwork is hidden. */
+body:is(.case-view,.info-view,.work-view):not(.menu-open) .infinity-mark::after,
+body.care-preview-active:not(.menu-open) .infinity-mark::after {animation-play-state:paused;}
+
+/* Keep the exact existing chrome reflection, but don't repaint it during input/navigation. */
+.infinity-mark[data-navigation-input]::after,
+body.care-transitioning .infinity-mark::after {animation-play-state:paused;}
+body.screen-home:not(.menu-open):not(.case-view):not(.info-view) .header-actions .theme-toggle {display:none!important;}
+
+/* Original silhouette and static screen-light colors are pre-baked. The
+   moving gradient uses only one luminance-independent alpha mask. */
+.infinity-mark[data-reflection-ready]::after {display:none;}
+.screen-home .infinity-mark[data-reflection-ready]{mask:none;background:transparent;isolation:isolate;}
+/* Frozen texture inherits the same original artwork box and transform. */
+.infinity-frozen{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden;}
+.infinity-mark[data-reflection-frozen] .infinity-frozen{visibility:visible;}
+.infinity-mark[data-reflection-frozen] > .infinity-image,
+.infinity-mark[data-reflection-frozen] .infinity-reflection{visibility:hidden;}
+.infinity-reflection {
+ position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;display:none;
+ mask-image:linear-gradient(105deg,transparent 25%,#fff8 44%,#fff 50%,#fff8 56%,transparent 75%);
+ mask-size:400% 100%;mask-repeat:no-repeat;
+ animation:chrome-reflection-composited 14s linear infinite;
+ animation-delay:var(--reflection-phase,0s);
+}
+.infinity-mark[data-reflection-ready] .infinity-reflection{display:block;}
+.infinity-reflection > img {display:block;width:100%;height:100%;max-width:none;object-fit:fill;}
+@keyframes chrome-reflection-composited {from{mask-position:100% 50%}to{mask-position:0% 50%}}
+body:is(.case-view,.info-view,.work-view):not(.menu-open) .infinity-reflection,
+body.care-preview-active:not(.menu-open) .infinity-reflection,
+body.care-transitioning .infinity-reflection,
+.infinity-mark[data-navigation-input] .infinity-reflection{animation-play-state:paused;}
+@media(prefers-reduced-motion:reduce){.infinity-mark[data-reflection-ready] .infinity-reflection{display:none;}}
+.screen-home .minimal-art{will-change:transform;}
+
+@media(prefers-reduced-motion:reduce){
+ .infinity-mark[data-reflection-frozen] .infinity-frozen{visibility:hidden;}
+ .infinity-mark[data-reflection-frozen] > .infinity-image{visibility:visible;}
+}
+/* Menu's existing fade should not repaint the page below it. */
+.mobile-menu{will-change:opacity;}
+
+/* Same starfield and shooting stars, with small independently animated sprites. */
+#cosmos-meteors{position:absolute;inset:0;overflow:hidden;pointer-events:none;}
+#cosmos-meteors>canvas{position:absolute;top:0;left:0;pointer-events:none;will-change:transform,opacity;}
+.mobile-menu>#cosmos-meteors{z-index:0;transition:opacity .25s;}
+body:not(.menu-dark) .mobile-menu>#cosmos-meteors{opacity:0;}
+@media(prefers-reduced-motion:reduce){#cosmos-meteors{display:none;}}
+
+/* Isolate full-page menu paint without changing its stacking order. */
+.mobile-menu{contain:layout paint;}
+

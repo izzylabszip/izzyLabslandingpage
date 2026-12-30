@@ -60,3 +60,32 @@ html.lenis,html.lenis body{height:auto}
 .lenis:not(.lenis-autoToggle).lenis-stopped{overflow:clip}
 .lenis [data-lenis-prevent],.lenis [data-lenis-prevent-wheel],.lenis [data-lenis-prevent-touch]{overscroll-behavior:contain}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
+
+/* Desktop rail: identical visual bounds and end positions, without relocating
+   the header or its controls in layout during a scroll. */
+@media(min-width:781px){
+ body.screen-home:not(.menu-open):not(.contact-view) header[data-rail][data-compact].site-header{
+  inset:0 0 auto!important;
+  background:transparent!important;border:1px solid transparent!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;
+  pointer-events:none;
+ }
+ body.screen-home:not(.menu-open):not(.contact-view) header[data-rail][data-compact].site-header::before{
+  content:"";position:absolute;inset:0;box-sizing:border-box;z-index:-1;pointer-events:none;
+  transform:translate3d(0,var(--rail-y,0px),0) scaleX(var(--rail-scale,1));
+  transform-origin:center top;
+  background-color:color-mix(in srgb,var(--care-glass,var(--glass,#0009)) calc(100% * var(--shrink)),transparent);
+  border:1px solid color-mix(in srgb,var(--care-line,var(--line,#ffffff25)) calc(100% * var(--shrink)),transparent);
+  border-radius:var(--rail-rx,0px) / calc(27px * var(--shrink));
+  backdrop-filter:blur(calc(22px * var(--shrink))) saturate(140%);
+ }
+ body.screen-home:not(.menu-open):not(.contact-view) header[data-rail][data-compact].site-header .menu-toggle{
+  translate:var(--rail-offset,0px) var(--rail-y,0px);pointer-events:auto;
+ }
+ body.screen-home:not(.menu-open):not(.contact-view) header[data-rail][data-compact].site-header .wordmark{
+  translate:0 var(--rail-y,0px);pointer-events:auto;
+ }
+ body.screen-home:not(.menu-open):not(.contact-view) header[data-rail][data-compact].site-header .header-actions{
+  translate:calc(-1 * var(--rail-offset,0px)) var(--rail-y,0px);pointer-events:auto;
+ }
+}

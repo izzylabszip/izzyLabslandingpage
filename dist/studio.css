@@ -1,7 +1,7 @@
 /* Shared page themes and stable menu artwork. */
-body.info-view:not(.menu-open){--studio-bg:#000;--studio-fg:#f2f2f2;--studio-muted:#a5a5a5;--studio-line:#333;background:var(--studio-bg);color:var(--studio-fg)}
-body.info-view.care-light:not(.menu-open){--studio-bg:#f6f5f2;--studio-fg:#181818;--studio-muted:#626262;--studio-line:#d2d0cb}
-body.info-view:not(.menu-open) .info-page{background:var(--studio-bg);color:var(--studio-fg)}
+body.info-view{--studio-bg:#000;--studio-fg:#f2f2f2;--studio-muted:#a5a5a5;--studio-line:#333;background:var(--studio-bg);color:var(--studio-fg)}
+body.info-view.care-light{--studio-bg:#f6f5f2;--studio-fg:#181818;--studio-muted:#626262;--studio-line:#d2d0cb}
+body.info-view .info-page{background:var(--studio-bg);color:var(--studio-fg)}
 body.info-view.care-light .contact-page label,body.info-view.care-light .contact-page input,body.info-view.care-light .contact-page select,body.info-view.care-light .contact-page textarea{color:#333;color-scheme:light;border-color:#aaa}
 body.info-view.care-light .contact-page input::placeholder,body.info-view.care-light .contact-page textarea::placeholder{color:#777}
 body.info-view.care-light .contact-page .form-submit p,body.info-view.care-light .contact-footer span{color:#666}

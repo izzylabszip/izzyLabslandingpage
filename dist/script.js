@@ -177,8 +177,10 @@ function syncScrollLock() {
   document.body.classList.toggle("has-overlay", menuOpen || projectDialog.open || enquiryDialog.open);
 }
 
-function closeMenu(returnFocus = false) {
+function closeMenu(returnFocus = false, immediate = false) {
   const wasOpen = menuButton.getAttribute("aria-expanded") === "true";
+  if (immediate) mobileMenu.setAttribute("data-route-dismissed", "");
+  if (!wasOpen && mobileMenu.inert) return;
   menuButton.setAttribute("aria-expanded", "false");
   mobileMenu.classList.remove("is-open");
   mobileMenu.setAttribute("aria-hidden", "true");
@@ -187,7 +189,7 @@ function closeMenu(returnFocus = false) {
   document.body.classList.remove("menu-open");
   document.querySelector("main").inert = false;
   syncScrollLock();
-  if (wasOpen && returnFocus) menuButton.focus();
+  if (wasOpen && returnFocus) menuButton.focus({preventScroll:true});
 }
 
 menuButton.addEventListener("click", () => {
@@ -195,6 +197,7 @@ menuButton.addEventListener("click", () => {
     closeMenu(true);
     return;
   }
+  mobileMenu.removeAttribute("data-route-dismissed");
   mobileMenu.inert = false;
   menuButton.querySelector("span").textContent = "Close ×";
   document.body.classList.add("menu-open");
@@ -203,12 +206,13 @@ menuButton.addEventListener("click", () => {
   mobileMenu.setAttribute("aria-hidden", "false");
   menuButton.setAttribute("aria-expanded", "true");
   syncScrollLock();
-  mobileMenu.querySelector("a").focus();
+  mobileMenu.querySelector("a").focus({preventScroll:true});
 });
 
-mobileMenu.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
-  closeMenu();
-  if (link.pathname === location.pathname) routeView();
+// The route handler owns menu dismissal; do not reset a route twice.
+mobileMenu.querySelectorAll("a").forEach(link => link.addEventListener("click", event => {
+  if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || link.target) return;
+  if (link.origin !== location.origin || !Object.values(pagePaths).includes(link.pathname)) closeMenu(false, true);
 }));
 document.addEventListener("keydown", event => {
   if (menuButton.getAttribute("aria-expanded") !== "true") return;
@@ -261,11 +265,11 @@ function renderProjectDetail(key) {
 
 function openProject(key) {
   if (!projects[key]) return;
-  closeMenu();
+  if (typeof window.openStudioCase === "function") { window.openStudioCase(key); return; }
+  closeMenu(false, true);
   document.body.classList.remove("care-preview-active");
   setWorld(key === "lami" ? "clients" : "originals");
   setProject(key);
-  if (typeof window.openStudioCase === "function") { window.openStudioCase(key); return; }
   if (key === "care") {
     if (typeof window.openCareCase === "function") { window.openCareCase(); return; }
     if (projectDialog.open) projectDialog.close();
@@ -300,7 +304,7 @@ const enquiryForm = document.querySelector("#project-enquiry-form");
 enquiryForm.method = "post";
 enquiryForm.action = "/api/enquiry";
 function openEnquiry(service) {
-  closeMenu();
+  closeMenu(false, true);
   if (projectDialog.open) projectDialog.close();
   if (location.pathname.replace(/\/$/,'') !== '/contact') {
     const target = new URL('/contact', location.origin);
@@ -326,10 +330,93 @@ if (location.pathname.replace(/\/$/,'') === '/contact') {
 }
 const header = document.querySelector("[data-header]");
 const progress = document.querySelector(".page-progress span");
+// Pause the costly ambient reflection briefly during actual navigation input.
+let reflectionTimer=0;
+const reflectionMark=document.querySelector(".infinity-mark");
+// Match the original reflection using pre-baked static colors and a moving mask.
+let freezeReflection=null,cancelFrozenReflection=null;
+if(reflectionMark && !reduceMotion.matches){
+ const base=reflectionMark.querySelector(".infinity-image");
+ if(!base.srcset){
+  base.sizes="(max-width: 700px) 110vw, 100vw";
+  base.srcset="/assets/infinity-810.webp 810w, /assets/infinity-1620.webp 1620w";
+ }
+ const layer=document.createElement("span"); layer.className="infinity-reflection";layer.setAttribute("aria-hidden","true");
+ const reflection=new Image();reflection.alt="";reflection.width=1620;reflection.height=971;reflection.decoding="async";
+ reflection.srcset="/assets/infinity-reflection-810.webp 810w, /assets/infinity-reflection-1620.webp 1620w";
+ reflection.sizes="(max-width: 700px) 110vw, 100vw";reflection.src="/assets/infinity-reflection-1620.webp";
+ layer.append(reflection);reflectionMark.append(layer);
+ Promise.all([base.decode(),reflection.decode()]).then(()=>{
+  // Only remove the legacy mask if the responsive, silhouette-baked WebP is loaded.
+  if(!/\/infinity-(810|1620)\.webp(?:\?|$)/.test(base.currentSrc)){layer.remove();return;}
+  const old=reflectionMark.getAnimations({subtree:true}).find(a=>a.animationName==="chrome-reflection");
+  if(old&&typeof old.currentTime==="number")layer.style.setProperty("--reflection-phase",(-old.currentTime/1000)+"s");
+  reflectionMark.setAttribute("data-reflection-ready","");
+  // During navigation, composite the current paused phase as a single texture.
+  // Rendering happens in a Worker: neither pointer input nor the first frame waits.
+  if(!window.Worker||!window.OffscreenCanvas||!window.createImageBitmap)return;
+  const snapshot=document.createElement("canvas");snapshot.className="infinity-frozen";snapshot.setAttribute("aria-hidden","true");
+  const renderer=snapshot.getContext("bitmaprenderer");if(!renderer)return;
+  reflectionMark.append(snapshot);
+  let worker,ready=false,request=0,pendingPhase=null,initializedSrc="";
+  try{worker=new Worker("/infinity-reflection-worker.js");}catch{return;}
+  worker.onerror=()=>{ready=false;freezeReflection=null;worker.terminate();};
+  worker.onmessage=event=>{
+   if(event.data.type==="ready"){
+    ready=true;
+    if(pendingPhase!==null&&reflectionMark.hasAttribute("data-navigation-input")){
+     worker.postMessage({type:"render",request,progress:pendingPhase});pendingPhase=null;
+    }
+    return;
+   }
+   const bitmap=event.data.bitmap;if(!bitmap)return;
+   if(event.data.request!==request||!reflectionMark.hasAttribute("data-navigation-input")||reduceMotion.matches){bitmap.close();return;}
+   snapshot.width=bitmap.width;snapshot.height=bitmap.height;renderer.transferFromImageBitmap(bitmap);
+   reflectionMark.setAttribute("data-reflection-frozen","");
+  };
+  let assetGeneration=0;
+  const initializeWorker=async()=>{
+   const src=base.currentSrc+"|"+reflection.currentSrc;if(src===initializedSrc)return;
+   const id=++assetGeneration;ready=false;
+   try{
+    const images=await Promise.all([createImageBitmap(base),createImageBitmap(reflection)]);
+    if(id!==assetGeneration){images.forEach(image=>image.close());return;}
+    initializedSrc=src;worker.postMessage({type:"init",base:images[0],reflection:images[1]},images);
+   }catch{ready=false;}
+  };
+  initializeWorker();
+  base.addEventListener("load",initializeWorker);reflection.addEventListener("load",initializeWorker);
+  freezeReflection=()=>{
+   if(reduceMotion.matches)return;
+   const animation=layer.getAnimations().find(a=>a.animationName==="chrome-reflection-composited");
+   const progress=animation?.effect.getComputedTiming().progress;if(progress==null)return;
+   request++;pendingPhase=progress;
+   if(ready){worker.postMessage({type:"render",request,progress});pendingPhase=null;}
+  };
+  cancelFrozenReflection=()=>{request++;pendingPhase=null;};
+  if(reflectionMark.hasAttribute("data-navigation-input"))freezeReflection();
+ }).catch(()=>layer.remove());
+}
+function pauseReflectionForInput(){
+ if(!reflectionMark)return;
+ if(!reflectionMark.hasAttribute("data-navigation-input")){
+  reflectionMark.setAttribute("data-navigation-input","");
+  if(!document.body.matches(".case-view,.info-view,.work-view"))freezeReflection?.();
+ }
+ clearTimeout(reflectionTimer);
+ reflectionTimer=setTimeout(()=>{
+  cancelFrozenReflection?.();
+  reflectionMark.removeAttribute("data-reflection-frozen");
+  reflectionMark.removeAttribute("data-navigation-input");
+ },1000);
+}
+for(const type of ["pointerover","pointerdown","focusin"]) document.addEventListener(type,event=>{
+ if(event.target.closest(".site-header,.mobile-menu,.home-work-list,.care-hover-cover"))pauseReflectionForInput();
+},{passive:true,capture:true});
 let scrollFrame;
 function updateScroll() {
   header.classList.toggle("is-scrolled", window.scrollY > 40);
-  const max = document.documentElement.scrollHeight - window.innerHeight;
+  const max = progress.parentElement.hidden ? 0 : document.documentElement.scrollHeight - window.innerHeight;
   progress.style.transform = "scaleX(" + (max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0) + ")";
   scrollFrame = undefined;
 }
@@ -343,46 +430,47 @@ updateScroll();
 let lastContentHash = "#top";
 function routeView() {
   const hash = routeId();
+  document.dispatchEvent(new CustomEvent("contentroutewillchange", {detail:{id:hash}}));
+  closeMenu(false, true);
   document.body.classList.toggle("contact-view", hash === "#contact");
 
   const casePage = [...document.querySelectorAll('.care-case')].find(page => '#'+page.id === hash);
   const isCare = Boolean(casePage);
   document.body.classList.toggle("case-view", isCare);
   document.body.classList.remove("care-preview-active","work-preview-all");
-  document.querySelectorAll('.care-case').forEach(page => {page.hidden = page !== casePage;});
+  document.querySelectorAll('.care-case').forEach(page => {if(page.hidden !== (page !== casePage)) page.hidden = page !== casePage;});
   const isWork = hash === "#world-originals" || hash === "#world-clients";
   const infoTitles = {"#contact":"Get in touch","#careers":"Careers","#what-we-do": "What we do", "#about-us": "About us", "#latest-news": "Latest news"};
   const infoPage = Object.hasOwn(infoTitles, hash) ? document.querySelector(hash) : null;
   lastContentHash = isWork || infoPage || isCare ? hash : "#top";
   document.body.classList.toggle("work-view", isWork);
   document.body.classList.toggle("info-view", Boolean(infoPage));
-  document.querySelectorAll(".info-page").forEach(page => { page.hidden = page !== infoPage; });
-  closeMenu();
+  document.querySelectorAll(".info-page").forEach(page => { if(page.hidden !== (page !== infoPage)) page.hidden = page !== infoPage; });
+  let focusTarget;
   if (isCare) {
     document.title = hash === '#work-glow' ? 'Gloww Case Study: Beauty Marketplace & App Design | izzyLabs' : casePage.querySelector('h1').textContent + " — izzyLabs";
-    window.scrollTo({top: 0, behavior: "instant"});
-    casePage.querySelector('h1').focus({preventScroll: true});
+    focusTarget = casePage.querySelector('h1');
   } else if (isWork) {
     const world = hash === "#world-clients" ? "clients" : "originals";
     setWorld(world);
     document.querySelector("#work-title").textContent = world === "clients" ? "Client work." : "Our ventures.";
     document.title = (world === "clients" ? "Client work" : "Our ventures") + " — izzyLabs";
-    window.scrollTo({top: 0, behavior: "instant"});
-    document.querySelector("#main-content").focus({preventScroll: true});
+    focusTarget = document.querySelector("#work-title");
   } else if (infoPage) {
     document.title = infoTitles[hash] + " — izzyLabs";
-    window.scrollTo({top: 0, behavior: "instant"});
-    infoPage.querySelector("h1").focus({preventScroll: true});
+    focusTarget = infoPage.querySelector("h1");
   } else {
     document.title = "izzyLabs | We build Future";
-    const target = document.getElementById(hash.slice(1)) || document.querySelector("#top");
-    requestAnimationFrame(() => {
-      target.scrollIntoView({behavior: reduceMotion.matches ? "instant" : "smooth"});
-      if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
-      target.focus({preventScroll: true});
-    });
+    focusTarget = document.querySelector("#top");
   }
-  updateScroll();
+  // One synchronous reset, including any in-flight Lenis scroll. No stale RAF scroll.
+  if (typeof window.izzyResetRouteScroll === "function") window.izzyResetRouteScroll();
+  else if (window.scrollY) window.scrollTo({left:0, top:0, behavior:"instant"});
+  if (focusTarget) {
+    if (!focusTarget.hasAttribute("tabindex")) focusTarget.setAttribute("tabindex", "-1");
+    focusTarget.focus({preventScroll:true});
+  }
+  if (scrollFrame === undefined) scrollFrame = requestAnimationFrame(updateScroll);
   document.dispatchEvent(new Event("contentroutechange"));
 }
 document.querySelector(".wordmark").addEventListener("click", event => {
@@ -390,10 +478,12 @@ document.querySelector(".wordmark").addEventListener("click", event => {
   event.preventDefault();
   if (projectDialog.open) projectDialog.close();
   if (enquiryDialog.open) enquiryDialog.close();
-  closeMenu();
   navigatePage("#top");
 });
-window.addEventListener("hashchange", () => { if (["#contact","#careers"].includes(location.hash)) {location.replace(pagePaths[location.hash]);return;} if (pagePaths[location.hash]) history.replaceState(null,"",pagePaths[location.hash]); routeView(); });
+window.addEventListener("hashchange", () => {
+  if (["#contact","#careers","#work-amit"].includes(location.hash)) {location.replace(pagePaths[location.hash]);return;}
+  if (pagePaths[location.hash]) {history.replaceState(null,"",pagePaths[location.hash]);routeView();}
+});
 routeView();
 
 document.querySelectorAll("[data-home-project]").forEach(button => button.addEventListener("click", event => {
@@ -496,13 +586,19 @@ new MutationObserver(() => {
 
 // High-resolution stellar field with sharp cores, restrained chromatic haloes and rays.
 const sky=document.querySelector("#cosmos"),ctx=sky.getContext("2d");
-const field=document.createElement("canvas");
-let sw=0,sh=0,pixelRatio=1,meteorFrame=0,nextMeteor=performance.now()+1800,meteors=[];
+const meteorLayer=document.createElement("div");
+meteorLayer.id="cosmos-meteors";meteorLayer.setAttribute("aria-hidden","true");
+let sw=0,sh=0,pixelRatio=1,meteorTimer=0,nextMeteor=performance.now()+1800;
+const meteors=new Set();
+function clearMeteors(){for(const meteor of meteors){meteor.getAnimations().forEach(a=>a.cancel());meteor.remove();}meteors.clear();}
+
 function drawCosmos(){
- sw=sky.clientWidth;sh=sky.clientHeight;if(!sw||!sh)return;
- pixelRatio=Math.min(devicePixelRatio||1,3);
- sky.width=field.width=Math.round(sw*pixelRatio);sky.height=field.height=Math.round(sh*pixelRatio);
- const c=field.getContext("2d");c.setTransform(pixelRatio,0,0,pixelRatio,0,0);c.fillStyle="#000";c.fillRect(0,0,sw,sh);
+ const width=sky.clientWidth,height=sky.clientHeight,ratio=Math.min(devicePixelRatio||1,3);
+ if(!width||!height||(sw===width&&sh===height&&pixelRatio===ratio))return;
+ sw=width;sh=height;pixelRatio=ratio;
+ clearMeteors();
+ sky.width=Math.round(sw*pixelRatio);sky.height=Math.round(sh*pixelRatio);
+ const c=ctx;c.setTransform(pixelRatio,0,0,pixelRatio,0,0);c.fillStyle="#000";c.fillRect(0,0,sw,sh);
  let seed=91421;const random=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646;};
  const palette=["169,204,255","255,211,151","245,248,255","255,166,126"];
  const dot=(x,y,r,colour,alpha)=>{c.fillStyle=`rgba(${colour},${alpha})`;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();};
@@ -525,36 +621,54 @@ function drawCosmos(){
   }
   dot(x,y,.8+b*.5,"255,255,255",.98);
  }
- ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(field,0,0);
 }
-function animateSky(t){
- if(!document.hidden && (document.body.classList.contains("menu-open") || !document.body.classList.contains("work-view")) && skyVisible){
- ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(field,0,0);
- if(!reduceMotion.matches){
-  if(t>nextMeteor){meteors.push({start:t,x:Math.random()*.7,y:.02+Math.random()*.3,duration:1500+Math.random()*500});nextMeteor=t+4500+Math.random()*3500;}
-  meteors=meteors.filter(m=>t-m.start<m.duration);
-  for(const m of meteors){
-   const p=(t-m.start)/m.duration,x=(m.x+p*.4)*sw,y=(m.y+p*.42)*sh,len=Math.min(240,sw*.22),dx=len*.85,dy=len*.5;
-   ctx.save();ctx.scale(pixelRatio,pixelRatio);ctx.globalAlpha=Math.min(1,p*8,(1-p)*5);
-   const trail=ctx.createLinearGradient(x-dx,y-dy,x,y);trail.addColorStop(0,"rgba(110,164,255,0)");trail.addColorStop(.7,"rgba(164,205,255,.5)");trail.addColorStop(1,"#fff");
-   ctx.strokeStyle=trail;ctx.lineCap="round";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-dx,y-dy);ctx.lineTo(x,y);ctx.stroke();
-   const head=ctx.createRadialGradient(x,y,0,x,y,7);head.addColorStop(0,"#fff");head.addColorStop(.2,"rgba(192,222,255,.85)");head.addColorStop(1,"rgba(130,187,255,0)");ctx.fillStyle=head;ctx.fillRect(x-7,y-7,14,14);
-   ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x,y,1.25,0,Math.PI*2);ctx.fill();ctx.restore();
-  }
- } else {meteors=[];}
- }
- meteorFrame=requestAnimationFrame(animateSky);
+function spawnMeteor(){
+ // Draw the identical trail and head once, then move the small texture using
+ // a compositor animation instead of copying the full-resolution sky each frame.
+ const len=Math.min(240,sw*.22),dx=len*.85,dy=len*.5,margin=8;
+ const sprite=document.createElement("canvas");
+ const width=Math.ceil(dx+2*margin),height=Math.ceil(dy+2*margin);
+ sprite.width=Math.ceil(width*pixelRatio);sprite.height=Math.ceil(height*pixelRatio);
+ sprite.style.width=width+"px";sprite.style.height=height+"px";
+ const c=sprite.getContext("2d");
+ c.scale(pixelRatio,pixelRatio);
+ const x=dx+margin,y=dy+margin;
+ const trail=c.createLinearGradient(margin,margin,x,y);
+ trail.addColorStop(0,"rgba(110,164,255,0)");trail.addColorStop(.7,"rgba(164,205,255,.5)");trail.addColorStop(1,"#fff");
+ c.strokeStyle=trail;c.lineCap="round";c.lineWidth=1.5;c.beginPath();c.moveTo(margin,margin);c.lineTo(x,y);c.stroke();
+ const head=c.createRadialGradient(x,y,0,x,y,7);head.addColorStop(0,"#fff");head.addColorStop(.2,"rgba(192,222,255,.85)");head.addColorStop(1,"rgba(130,187,255,0)");
+ c.fillStyle=head;c.fillRect(x-7,y-7,14,14);c.fillStyle="#fff";c.beginPath();c.arc(x,y,1.25,0,Math.PI*2);c.fill();
+ const startX=Math.random()*.7*sw-x,startY=(.02+Math.random()*.3)*sh-y;
+ const frame=(offset,opacity)=>({offset,opacity,transform:"translate3d("+(startX+offset*.4*sw)+"px,"+(startY+offset*.42*sh)+"px,0)"});
+ meteorLayer.append(sprite);meteors.add(sprite);
+ const animation=sprite.animate([frame(0,0),frame(.125,1),frame(.8,1),frame(1,0)],{duration:1500+Math.random()*500,easing:"linear"});
+ animation.finished.catch(()=>{}).finally(()=>{meteors.delete(sprite);sprite.remove();});
 }
-let skyVisible=true;
-new IntersectionObserver(entries=>{skyVisible=entries[0].isIntersecting;},{threshold:0}).observe(sky);
+function scheduleMeteor(){
+ clearTimeout(meteorTimer);
+ if(reduceMotion.matches||document.hidden)return;
+ const active=skyVisible&&sw&&sh&&(!document.body.classList.contains("menu-open")||document.body.classList.contains("menu-dark"));
+ const now=performance.now();
+ if(active&&now>=nextMeteor){spawnMeteor();nextMeteor=now+4500+Math.random()*3500;}
+ meteorTimer=setTimeout(scheduleMeteor,active?Math.max(50,nextMeteor-performance.now()):250);
+}
+let skyVisible=true,skyDrawFrame=0;
+function queueSkyDraw(){if(!skyDrawFrame)skyDrawFrame=requestAnimationFrame(()=>{skyDrawFrame=0;drawCosmos();});}
+const skyObserver=new IntersectionObserver(entries=>{skyVisible=entries.at(-1).isIntersecting;if(skyVisible)queueSkyDraw();},{threshold:0});
+skyObserver.observe(sky);
 function placeSky(){
  const care=document.body.classList.contains("case-view");
  const info=document.body.classList.contains("info-view");
  const menu=document.body.classList.contains("menu-open");
  const parent=document.querySelector(menu?".mobile-menu":care?".care-case:not([hidden]) .care-footer-sky":info?".info-page:not([hidden]) .care-footer-sky":".minimal-home");
  if(!parent)return;
- if(sky.parentElement!==parent)parent.prepend(sky);
- drawCosmos();
+ if(sky.parentElement!==parent||meteorLayer.parentElement!==parent){
+  parent.prepend(sky,meteorLayer);
+  // Reparenting between two visible surfaces need not trigger an intersection change.
+  skyVisible=menu||(!care&&!info);
+  skyObserver.unobserve(sky);skyObserver.observe(sky);
+ }
+ if((menu||(!care&&!info))&&(!sw||!sh||sky.parentElement!==parent))queueSkyDraw();
 }
 placeSky();
 let skyMenuOpen=document.body.classList.contains("menu-open");
@@ -563,8 +677,9 @@ new MutationObserver(()=>{
  if(open!==skyMenuOpen){skyMenuOpen=open;placeSky();}
 }).observe(document.body,{attributes:true,attributeFilter:["class"]});
 let skyResize;window.addEventListener("resize",()=>{clearTimeout(skyResize);skyResize=setTimeout(drawCosmos,100);});
-drawCosmos();if(!reduceMotion.matches)meteorFrame=requestAnimationFrame(animateSky);
-reduceMotion.addEventListener("change",()=>{cancelAnimationFrame(meteorFrame);drawCosmos();if(!reduceMotion.matches)meteorFrame=requestAnimationFrame(animateSky);});
+scheduleMeteor();
+reduceMotion.addEventListener("change",()=>{clearMeteors();queueSkyDraw();scheduleMeteor();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)clearMeteors();scheduleMeteor();});
 
 document.addEventListener("contentroutechange", () => {
   placeSky();

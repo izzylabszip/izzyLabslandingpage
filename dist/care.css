@@ -322,3 +322,11 @@ body.screen-home:is(.case-view,.info-view):not(.menu-open) .menu-toggle,body:is(
 @media(prefers-reduced-motion:reduce) {
  body.case-view,body.case-view *,.care-hover-backdrop *,.care-hover-cover,.care-hover-cover * { transition:none !important; animation:none !important; }
 }
+
+.care-hover-cover[data-route-dismissed],.care-hover-backdrop[data-route-dismissed] {
+ visibility:hidden!important;opacity:0!important;pointer-events:none!important;transition:none!important;
+}
+
+/* Keep the existing hover/entrance paints in their own compositing surfaces. */
+.care-hover-backdrop{will-change:opacity;}
+.care-hover-cover{will-change:clip-path,opacity;}

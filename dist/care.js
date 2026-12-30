@@ -26,7 +26,7 @@
   else setTimeout(warmCovers,700);
   let previewKey='care',transitionDestination=null;
   function setPreview(key) {
-    if(!covers[key])return;
+    if(!covers[key]||preview.dataset.preview===key)return;
     previewKey=key;const p=covers[key];
     preview.href=pagePath(p.route);preview.setAttribute('aria-label',key==='all'?'Explore all work':'Open '+p.name+' case study');
     preview.dataset.preview=key;backdrop.dataset.preview=key;
@@ -43,8 +43,16 @@
     icon.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 18 18 6M6 6h12v12"/></svg>';
   });
   let hideTimer = 0, transition = null, transitionLayer = null, transitionToken = 0;
-  function hidePreview() {
+  function hidePreview(immediate=false) {
     clearTimeout(hideTimer);
+    if(preview.hasAttribute('data-route-dismissed')&&!document.body.classList.contains('care-preview-active'))return;
+    if(immediate===true){
+      for(const element of [preview,backdrop]){
+        if(element.hasAttribute('data-route-dismissed'))continue;
+        element.setAttribute('data-route-dismissed','');
+        element.getAnimations({subtree:true}).forEach(animation=>animation.cancel());
+      }
+    }
     document.body.classList.remove('care-preview-active','work-preview-all');
     backdrop.style.backgroundImage='';
     preview.setAttribute('aria-hidden', 'true');
@@ -52,7 +60,8 @@
   }
   function showPreview(key=previewKey) {
     clearTimeout(hideTimer);
-    if (document.body.classList.contains('case-view') && !document.body.classList.contains('menu-open')) return;
+    if (transitionLayer || ((document.body.classList.contains('case-view') || document.body.classList.contains('info-view') || document.body.classList.contains('work-view')) && !document.body.classList.contains('menu-open'))) return;
+    preview.removeAttribute('data-route-dismissed');backdrop.removeAttribute('data-route-dismissed');
     const active=document.body.classList.contains('care-preview-active');
     if(active && key===previewKey)return;
     const previous=previewKey;
@@ -94,25 +103,40 @@
     event.preventDefault();
     if(previewKey==='all')window.openStudioCase('all');else openProject(previewKey);
   });
-  document.querySelector('.menu-toggle').addEventListener('click', hidePreview);
+  document.querySelector('.menu-toggle').addEventListener('click', () => {clearTransition();hidePreview(true);});
   document.querySelectorAll('[data-all-work]').forEach(link=>link.addEventListener('click',event=>{if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();window.openStudioCase('all');}));
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') hidePreview(); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') {clearTransition();hidePreview(true);} });
   document.addEventListener('pointerdown', event => {
     if (!preview.contains(event.target) && !event.target.closest('[data-home-project],[data-all-work]')) hidePreview();
   });
+  // Move a stable box using transforms instead of changing layout on every frame.
+  // Counter-scale the artwork so the crop follows the window without distortion.
+  const layerFrames = new WeakMap();
+  function renderBox(layer,box) {
+    const info=layerFrames.get(layer);
+    if(!info)return;
+    const w=Math.max(1,box.width),h=Math.max(1,box.height);
+    const sx=w/info.width,sy=h/info.height;
+    layer.style.transform='translate3d('+box.left+'px,'+box.top+'px,0) scale('+sx+','+sy+')';
+    const radius=box.borderRadius||0;
+    layer.style.borderRadius=(radius/sx)+'px / '+(radius/sy)+'px';
+    const cover=Math.max(w/info.artWidth,h/info.artHeight);
+    info.art.style.transform='translate(-50%,-50%) scale('+cover/sx+','+cover/sy+')';
+  }
   function tweenBox(layer, from, to, duration) {
     let raf = 0, reject, done = false;
     const finished = new Promise((resolve, fail) => {
       reject = fail;
       const started = performance.now();
       const tick = now => {
-        const elapsed = now - started;
-        const progress = Math.min(1,elapsed/duration);
+        const progress = Math.min(1,(now-started)/duration);
         const eased = progress < .5 ? 4*progress**3 : 1-((-2*progress+2)**3)/2;
+        const box={};
         for (const key of ['left','top','width','height','borderRadius']) {
           const a = from[key] || 0, b = to[key] || 0;
-          layer.style[key] = (a+(b-a)*eased)+'px';
+          box[key]=a+(b-a)*eased;
         }
+        renderBox(layer,box);
         if (progress === 1) { done = true; resolve(); }
         else raf = requestAnimationFrame(tick);
       };
@@ -121,6 +145,7 @@
     return {finished,cancel(){cancelAnimationFrame(raf);if(!done){done=true;reject(new DOMException('Transition cancelled','AbortError'));}}};
   }
   function clearTransition() {
+    if(!transitionLayer&&!transitionDestination&&!transition)return;
     transitionToken++;
     if (transition) { transition.cancel(); transition = null; }
     if (transitionLayer) { transitionLayer.remove(); transitionLayer = null; }
@@ -132,7 +157,6 @@
   window.openStudioCase = async (key='care') => {
     if(!covers[key])return;
     if (transitionLayer) return;
-    setPreview(key);
     const destination=covers[key].route;
     const targetPage=document.querySelector(destination);
     transitionDestination=destination;
@@ -150,24 +174,28 @@
       transitionLayer.className = 'care-transition-layer';
       if(key!=='all')transitionLayer.dataset.appArt=key;
       transitionLayer.setAttribute('aria-hidden', 'true');
-      const artwork = preview.querySelector('img').cloneNode();
-      if(key!=='all') artwork.src=covers[key].image.replace('.webp','-hero.webp');
+      const artwork = new Image();artwork.alt='';artwork.decoding='async';
+      artwork.src=covers[key].image.replace('.webp','-hero.webp');
       transitionLayer.append(artwork);
-      Object.assign(transitionLayer.style, {left:start.left+'px',top:start.top+'px',width:start.width+'px',height:start.height+'px'});
+      const ratio=key==='all'?1620/971:1672/941;
+      const artWidth=innerWidth,artHeight=innerWidth/ratio;
+      layerFrames.set(transitionLayer,{width:innerWidth,height:innerHeight,artWidth,artHeight,art:artwork});
+      Object.assign(transitionLayer.style,{left:'0',top:'0',width:innerWidth+'px',height:innerHeight+'px',transformOrigin:'top left',willChange:'transform'});
+      Object.assign(artwork.style,{position:'absolute',left:'50%',top:'50%',width:artWidth+'px',height:artHeight+'px',maxWidth:'none',transformOrigin:'center',willChange:'transform'});
+      renderBox(transitionLayer,{...start,borderRadius:12});
       document.body.append(transitionLayer);
       document.body.classList.add('care-transitioning');
     }
-    closeMenu(); hidePreview();
+    closeMenu(false,true); hidePreview(true);
     const navigate = () => { if (!alreadyHere) history.pushState(null, '', pagePath(destination)); routeView(); };
     if (!animate) { navigate();transitionDestination=null;return; }
-    const frame = r => ({left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
     const full = {left:0,top:0,width:innerWidth,height:innerHeight};
     try {
       // First fill the viewport. Do not reveal the destination until the cover is full.
       transition = tweenBox(transitionLayer,{...start,borderRadius:12},full,660);
       await transition.finished;
       if (token !== transitionToken) return;
-      Object.assign(transitionLayer.style,frame(full),{borderRadius:'0px'});
+      renderBox(transitionLayer,full);
       transition.cancel(); transition = null;
       navigate();
       await new Promise(resolve => requestAnimationFrame(resolve));
@@ -189,10 +217,11 @@
     clearTransition();
     if (destination&&routeId()!==destination) { history.pushState(null, '', pagePath(destination)); routeView(); }
   });
-  window.addEventListener('popstate', clearTransition);
-  document.addEventListener('contentroutechange', () => {
-    if (transitionDestination && routeId() !== transitionDestination) clearTransition();
-    hidePreview();
+  // A competing route must cancel the old entrance before the destination is painted.
+  window.addEventListener('popstate', clearTransition, {capture:true});
+  document.addEventListener('contentroutewillchange', event => {
+    if (transitionDestination && event.detail.id !== transitionDestination) clearTransition();
+    hidePreview(true);
   });
   const reveals = [...document.querySelectorAll('.care-case [data-care-reveal]')];
   if ('IntersectionObserver' in window && !motion.matches) {
