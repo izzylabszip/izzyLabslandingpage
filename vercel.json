@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "buildCommand": "node bundle-styles.mjs",
-  "installCommand": "",
+  "installCommand": "npm ci --prefix css-build",
   "outputDirectory": "dist",
   "rewrites": [
     {

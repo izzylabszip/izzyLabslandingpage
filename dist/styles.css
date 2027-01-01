@@ -787,7 +787,7 @@ body.screen-home:not(.menu-open):not(.case-view):not(.info-view) .header-actions
 /* Frozen texture inherits the same original artwork box and transform. */
 .infinity-frozen{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden;}
 .infinity-mark[data-reflection-frozen] .infinity-frozen{visibility:visible;}
-.infinity-mark[data-reflection-frozen] > .infinity-image,
+.infinity-mark[data-reflection-frozen]  .infinity-image,
 .infinity-mark[data-reflection-frozen] .infinity-reflection{visibility:hidden;}
 .infinity-reflection {
  position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;display:none;
@@ -797,7 +797,7 @@ body.screen-home:not(.menu-open):not(.case-view):not(.info-view) .header-actions
  animation-delay:var(--reflection-phase,0s);
 }
 .infinity-mark[data-reflection-ready] .infinity-reflection{display:block;}
-.infinity-reflection > img {display:block;width:100%;height:100%;max-width:none;object-fit:fill;}
+.infinity-reflection img {display:block;width:100%;height:100%;max-width:none;object-fit:fill;}
 @keyframes chrome-reflection-composited {from{mask-position:100% 50%}to{mask-position:0% 50%}}
 body:is(.case-view,.info-view,.work-view):not(.menu-open) .infinity-reflection,
 body.care-preview-active:not(.menu-open) .infinity-reflection,
@@ -808,7 +808,7 @@ body.care-transitioning .infinity-reflection,
 
 @media(prefers-reduced-motion:reduce){
  .infinity-mark[data-reflection-frozen] .infinity-frozen{visibility:hidden;}
- .infinity-mark[data-reflection-frozen] > .infinity-image{visibility:visible;}
+ .infinity-mark[data-reflection-frozen]  .infinity-image{visibility:visible;}
 }
 /* Menu's existing fade should not repaint the page below it. */
 .mobile-menu{will-change:opacity;}
@@ -823,3 +823,5 @@ body:not(.menu-dark) .mobile-menu>#cosmos-meteors{opacity:0;}
 /* Isolate full-page menu paint without changing its stacking order. */
 .mobile-menu{contain:layout paint;}
 
+
+.infinity-picture,.infinity-reflection picture{display:contents}

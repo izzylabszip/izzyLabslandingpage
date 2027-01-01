@@ -158,6 +158,11 @@
     if(!covers[key])return;
     if (transitionLayer) return;
     const destination=covers[key].route;
+    const styles=window.izzyPageStyles;
+    const ticket=styles?.begin();
+    // Keep the cover animation immediate; load destination styling concurrently.
+    const styleReady=styles&&!styles.ready?styles.ensure().then(()=>true,()=>false):null;
+
     const targetPage=document.querySelector(destination);
     transitionDestination=destination;
     if (projectDialog.open) projectDialog.close();
@@ -188,7 +193,14 @@
     }
     closeMenu(false,true); hidePreview(true);
     const navigate = () => { if (!alreadyHere) history.pushState(null, '', pagePath(destination)); routeView(); };
-    if (!animate) { navigate();transitionDestination=null;return; }
+    if (!animate) {
+      if(styleReady){
+        const ok=await styleReady;
+        if(token!==transitionToken||!styles.current(ticket)){if(token===transitionToken)clearTransition();return;}
+        if(!ok){location.assign(pagePath(destination));return;}
+      }
+      navigate();transitionDestination=null;return;
+    }
     const full = {left:0,top:0,width:innerWidth,height:innerHeight};
     try {
       // First fill the viewport. Do not reveal the destination until the cover is full.
@@ -197,6 +209,11 @@
       if (token !== transitionToken) return;
       renderBox(transitionLayer,full);
       transition.cancel(); transition = null;
+      if(styleReady){
+        const ok=await styleReady;
+        if(token!==transitionToken||!styles.current(ticket))return;
+        if(!ok){location.assign(pagePath(destination));return;}
+      }
       navigate();
       await new Promise(resolve => requestAnimationFrame(resolve));
       if (token !== transitionToken || targetPage.hidden) return;
@@ -215,7 +232,7 @@
     if (!transitionLayer) return;
     const destination=transitionDestination;
     clearTransition();
-    if (destination&&routeId()!==destination) { history.pushState(null, '', pagePath(destination)); routeView(); }
+    if (destination&&routeId()!==destination) navigatePage(destination);
   });
   // A competing route must cancel the old entrance before the destination is painted.
   window.addEventListener('popstate', clearTransition, {capture:true});

@@ -6,6 +6,14 @@ function pagePath(id) { return pagePaths[id] || id; }
 function navigatePage(id) {
  const path = pagePath(id);
  if (path === '/work/amit-blends' || (['/contact','/careers'].includes(path) && location.pathname !== path) || (['/contact','/careers'].includes(location.pathname) && location.pathname !== path)) { if (typeof closeMenu === 'function') closeMenu(false,true); location.assign(path); return; }
+ const styles=window.izzyPageStyles;
+ const ticket=styles?.begin();
+ if(path!=='/'&&styles&&!styles.ready){
+  styles.ensure().then(()=>{
+   if(styles.current(ticket))navigatePage(id);
+  }).catch(()=>{if(styles.current(ticket))location.assign(path)});
+  return;
+ }
  if (location.pathname !== path || location.hash) history.pushState(null, '', path);
  routeView();
 }

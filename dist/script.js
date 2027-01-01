@@ -304,6 +304,7 @@ const enquiryForm = document.querySelector("#project-enquiry-form");
 enquiryForm.method = "post";
 enquiryForm.action = "/api/enquiry";
 function openEnquiry(service) {
+  window.izzyPageStyles?.cancel();
   closeMenu(false, true);
   if (projectDialog.open) projectDialog.close();
   if (location.pathname.replace(/\/$/,'') !== '/contact') {
@@ -343,12 +344,16 @@ if(reflectionMark && !reduceMotion.matches){
  }
  const layer=document.createElement("span"); layer.className="infinity-reflection";layer.setAttribute("aria-hidden","true");
  const reflection=new Image();reflection.alt="";reflection.width=1620;reflection.height=971;reflection.decoding="async";
- reflection.fetchPriority="low";reflection.sizes="(max-width: 700px) 106vw, min(110vw, 132vh)";reflection.srcset="/assets/infinity-reflection-560.webp 560w, /assets/infinity-reflection-810.webp 810w, /assets/infinity-reflection-1080.webp 1080w, /assets/infinity-reflection-1620.webp 1620w";
- reflection.src="/assets/infinity-reflection-1620.webp";
- layer.append(reflection);reflectionMark.append(layer);
+ reflection.fetchPriority="low";reflection.sizes=base.sizes||"(max-width: 700px) 106vw, min(110vw, 132vh)";
+ const reflectionPicture=document.createElement("picture");
+ const reflectionSource=document.createElement("source");
+ const reflectionWebp="/assets/infinity-reflection-560.webp 560w, /assets/infinity-reflection-810.webp 810w, /assets/infinity-reflection-1080.webp 1080w, /assets/infinity-reflection-1620.webp 1620w";
+ reflectionSource.type="image/avif";reflectionSource.srcset="/assets/infinity-reflection-560.avif 560w, /assets/infinity-reflection-640.avif 640w, /assets/infinity-reflection-810.avif 810w, /assets/infinity-reflection-960.avif 960w, /assets/infinity-reflection-1080.avif 1080w, /assets/infinity-reflection-1280.avif 1280w, /assets/infinity-reflection-1620.avif 1620w";reflectionSource.sizes=reflection.sizes;
+ reflectionPicture.append(reflectionSource,reflection);layer.append(reflectionPicture);reflectionMark.append(layer);
+ reflection.srcset=reflectionWebp;reflection.src="/assets/infinity-reflection-1620.webp";
  Promise.all([base.decode(),reflection.decode()]).then(()=>{
   // Only remove the legacy mask if the responsive, silhouette-baked WebP is loaded.
-  if(!/\/infinity-(560|810|1080|1620)\.webp(?:\?|$)/.test(base.currentSrc)){reflectionMark.classList.add("legacy-shine");layer.remove();return;}
+  if(!/\/infinity-(560|640|810|960|1080|1280|1620)\.(?:webp|avif)(?:\?|$)/.test(base.currentSrc)){reflectionMark.classList.add("legacy-shine");layer.remove();return;}
   const old=reflectionMark.getAnimations({subtree:true}).find(a=>a.animationName==="chrome-reflection");
   if(old&&typeof old.currentTime==="number")layer.style.setProperty("--reflection-phase",(-old.currentTime/1000)+"s");
   reflectionMark.setAttribute("data-reflection-ready","");
@@ -430,6 +435,13 @@ updateScroll();
 let lastContentHash = "#top";
 function routeView() {
   const hash = routeId();
+  // Covers legacy hash URLs and browser history when styles are not ready.
+  const styles=window.izzyPageStyles;
+  if(hash!=="#top"&&styles&&!styles.ready){
+    styles.ensure().then(()=>{if(routeId()===hash)routeView()})
+      .catch(()=>{if(routeId()===hash)location.reload()});
+    return;
+  }
   document.dispatchEvent(new CustomEvent("contentroutewillchange", {detail:{id:hash}}));
   closeMenu(false, true);
   document.body.classList.toggle("contact-view", hash === "#contact");
