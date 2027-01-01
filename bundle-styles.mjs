@@ -56,6 +56,28 @@ for (const file of files) {
   });
   if(isHome) bundled=bundled.replace(/<link rel="preload" as="image" type="image\/webp"[^>]+>/,()=>'<link rel="preload" as="image" type="image/avif" fetchpriority="high" imagesrcset="'+avifSet+'" imagesizes="'+homeSizes+'">');
   bundled=bundled.replaceAll('/navigation-d633a65ee48b.js','/navigation-066ae2919234.js');
-  bundled=bundled.replaceAll('src="./routes.js"','src="./routes.js?v=css-split1"').replaceAll('src="./script.js"','src="./script.js?v=css-split1"').replaceAll('src="./care.js?v=studio6"','src="./care.js?v=css-split1"');
+  bundled=bundled.replaceAll('src="./routes.js"','src="./routes.js?v=css-split1"').replaceAll('src="./script.js"','src="./script.js?v=clock2"').replaceAll('src="./care.js?v=studio6"','src="./care.js?v=css-split1"');
+  // Keep a single readable time alongside the aria-hidden animated rows.
+  bundled=bundled.replace(
+    '<time class="header-location" id="live-clock" aria-label="Current time in New York">',
+    '<time class="header-location" id="live-clock"><span class="clock-text" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap"></span>'
+  );
+  if (isHome) {
+    // Discover the visible Latin faces immediately after the hero image.
+    const fonts=['dm-sans','rP2Yp2ywxg089UriI5-g4vlH9VoD8Cmcqbu0-K4','co3umX5slCNuHLi8bLeY9MK7whWMhyjypVO7abI26QOD_v86KnTOig'];
+    const hints=fonts.filter(font=>css.includes('/fonts/'+font+'.woff2')).map(font=>
+      '<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/'+font+'.woff2">'
+    ).join('\n');
+    bundled=bundled.replace('<style id="site-css">',hints+'\n<style id="site-css">');
+    // Preserve the original execution order ahead of analytics and Lenis.
+    const scripts=[];
+    const remaining=bundled.replace(/<script src="([^"]+)"><\/script>/g,(tag,url)=>{
+      if (!/^\.?\/(?:navigation-[a-f0-9]+|case-studies|routes|script|breadcrumbs|care)\.js(?:\?.*)?$/.test(url)) return tag;
+      scripts.push(tag.replace('<script ', '<script defer '));
+      return '';
+    });
+    const marker='<script defer src="/analytics.js">';
+    if (scripts.length===6 && remaining.includes(marker)) bundled=remaining.replace(marker,scripts.join('\n')+'\n'+marker);
+  }
   write(path,bundled);
 }

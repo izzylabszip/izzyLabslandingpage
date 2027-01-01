@@ -519,6 +519,7 @@ const clockCities = [
   ["DXB", "Dubai", "Asia/Dubai"]
 ].map(([code, name, timeZone]) => ({code, name, formatter: new Intl.DateTimeFormat("en-GB", {timeZone, hour: "numeric", minute: "2-digit", hour12: true})}));
 const clockStart = Date.now();
+const clockText = clock.querySelector(".clock-text");
 const clockTrack = clock.querySelector(".clock-track");
 const clockLines = clockTrack.querySelectorAll(".clock-line");
 let visibleCity = -1, clockFrame = 0, clockReset = 0;
@@ -551,7 +552,8 @@ function updateClock(instant = false) {
   const time = city.formatter.format(now).toUpperCase();
   const text = city.code + " " + time;
   clock.dateTime = now.toISOString();
-  clock.setAttribute("aria-label", city.name + ": " + time);
+  const spokenTime = city.name + ": " + time;
+  if (clockText && clockText.textContent !== spokenTime) clockText.textContent = spokenTime;
   clock.title = "Local time in " + city.name;
   if (index !== visibleCity || instant) {
     setClockText(text, visibleCity !== -1 && !instant && !document.hidden && !reduceMotion.matches);
