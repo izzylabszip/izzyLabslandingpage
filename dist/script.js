@@ -465,9 +465,16 @@ function routeView() {
   } else if (isWork) {
     const world = hash === "#world-clients" ? "clients" : "originals";
     setWorld(world);
-    document.querySelector("#work-title").textContent = world === "clients" ? "Client work." : "Our ventures.";
+    // The shared navigation shell supplies an h2, but this is the page title here.
+    const previousTitle = document.getElementById("work-title");
+    if (previousTitle.tagName !== "H1") {
+      const heading = document.createElement("h1");
+      heading.id = previousTitle.id;
+      previousTitle.replaceWith(heading);
+    }
+    focusTarget = document.getElementById("work-title");
+    focusTarget.textContent = world === "clients" ? "Client work." : "Our ventures.";
     document.title = (world === "clients" ? "Client work" : "Our ventures") + " — izzyLabs";
-    focusTarget = document.querySelector("#work-title");
   } else if (infoPage) {
     document.title = infoTitles[hash] + " — izzyLabs";
     focusTarget = infoPage.querySelector("h1");
