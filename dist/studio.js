@@ -1,4 +1,7 @@
 (() => {
+ const decorativePhotos = () => document.querySelectorAll('#about-title img').forEach(img=>img.alt='');
+ decorativePhotos();
+ document.addEventListener('contentroutechange',decorativePhotos);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const reveal=new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{if(isIntersecting)target.classList.add('is-visible');}),{threshold:.08});
  document.querySelectorAll('[data-studio-reveal]').forEach(el=>reveal.observe(el));

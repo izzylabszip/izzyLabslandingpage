@@ -270,12 +270,28 @@
   infoDialog.addEventListener('close',()=>{syncScrollLock();infoTrigger?.focus({preventScroll:true});});
 
 const quiet=matchMedia('(prefers-reduced-motion: reduce)');
-const sync=v=>{if(quiet.matches||document.hidden||casePage.hidden||document.body.classList.contains("has-overlay")||!v.inFrame)v.pause();else {if(!v.src)v.src=v.dataset.src;v.play().catch(()=>{})}}
+// Retain the existing still when media delivery or autoplay fails.
+function showStill(v) {
+  if (!v.isConnected || !v.dataset.poster) return;
+  v.style.opacity = '0';
+  v.parentElement.style.backgroundImage = 'url("' + v.dataset.poster + '")';
+  v.parentElement.style.backgroundSize = getComputedStyle(v).objectFit;
+  v.parentElement.style.backgroundPosition = 'center';
+  v.parentElement.style.backgroundRepeat = 'no-repeat';
+}
+const sync=v=>{if(v.error || quiet.matches||document.hidden||casePage.hidden||document.body.classList.contains("has-overlay")||!v.inFrame)v.pause();else {if(!v.src)v.src=v.dataset.src;v.play().catch(err=>{if(err.name!=='AbortError' && v.paused)showStill(v)})}}
 const io=new IntersectionObserver(entries=>entries.forEach(({target:v,isIntersecting})=>{v.inFrame=isIntersecting;if(isIntersecting){
     v.parentElement.classList.add('seen');
     if(!v.poster) v.poster=v.dataset.poster;
   }sync(v)}));
-const observe=v=>{v.muted=true;v.autoplay=false;io.observe(v)};
+const observe=v=>{v.muted=true;v.autoplay=false;
+  v.addEventListener('error',()=>showStill(v));
+  v.addEventListener('playing',()=>{
+    if(v.style.opacity!=='0')return;
+    v.style.removeProperty('opacity');
+    for(const prop of ['image','size','position','repeat'])v.parentElement.style.removeProperty('background-'+prop);
+  });
+  io.observe(v)};
 document.querySelectorAll('.cn-studio-options').forEach(group=>{
  const panel=group.parentElement;
  const buttons=[...group.querySelectorAll('button')];
